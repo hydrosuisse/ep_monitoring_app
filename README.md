@@ -1,31 +1,32 @@
 # Wasserkraft: Produktionsszenarien, Minderproduktion und Zielpfad (DE / FR)
 
 Interaktive Shiny-App (plotly) mit EP2050+-Produktionsszenarien, Restwasser-Minderproduktion Sz1–Sz4
-und den Zielwerten ES2050 / Mantelerlass. Der Verlauf 2000–2025 ist immer sichtbar; mit ▶ läuft eine
+und den Zielwerten des Mantelerlasses. Der Verlauf 2000–2025 ist immer sichtbar; mit ▶ läuft eine
 vertikale Linie ab 2025 nach rechts und baut die Szenarien Jahr für Jahr auf (keine Vorschau auf Folgejahre).
 Die App läuft ohne Server im Browser (Shinylive / webR) auf GitHub Pages.
 
 ## Ansichten
+* **Jahresauswahl oben** (bleibt beim Scrollen sichtbar): Play-Knopf, grosse Jahresanzeige, Schieberegler 2025–2060.
+  Die Animation läuft direkt im Browser (ca. 9 s für 2025–2060), unabhängig von R.
 * **Zeitverlauf**
-  * **1:** Szenario Produktion (absolut, TWh) mit den Zielwerten (Punkte, ohne Minderproduktion).
-  * **2:** Produktionsszenario vs. minderproduktionskorrigiertes Produktionsszenario (ausblendbar).
-  * **3:** Zielpfad ab 2025 vs. korrigiertes Szenario. Die Lücke ist rot, ein Überschuss grün.
-  * **Darunter:** nötiger jährlicher Zubau bis zum nächsten Zieljahr und mittlerer Zubau gemäss Zielpfad (Steigung 2025–2035 / 2035–2050).
-* **Brücke:** Wasserfall 2025 → Zubau → Minderproduktion → korrigiert → Lücke zum Zielpfad.
-* **Szenario-Matrix:** Lücke im gewählten Jahr für alle 10 Szenarien × Sz1–Sz4.
-* Tooltips in allen Grafiken; Export je Grafik als **PNG, PDF (Vektor) und SVG**, mit Titel, Kennzahlen und Quellenzeile.
-* Sprache umschaltbar, direkter Link auf Französisch: `…/?lang=fr`.
-* Hinweise, Quellen und Lesehilfe unter der Grafik, standardmässig offen.
+  * **1:** Szenario Produktion (absolut, verankert auf Produktion 2025) mit den Zielwerten des Mantelerlasses.
+  * **2:** Produktionsszenario vs. minderproduktionskorrigiertes Produktionsszenario.
+  * **3:** Zielpfad Mantelerlass ab 2025 vs. korrigiertes Szenario, die Lücke als rote Fläche.
+  * Legende direkt unter jedem Panel; darunter nötiger jährlicher Zubau und Steigung des Zielpfads.
+* **kumuliert:** Zerlegung 2025 → Produktionsszenario → Minderproduktions-Szenario → korrigiert → Lücke zum Zielpfad.
+* **Matrix:** Lücke im gewählten Jahr für alle 10 Produktionsszenarien × Sz1–Sz4.
+* Pro Tab: Hinweise, Quellen und Lesehilfe (zugeklappt). Export je Grafik als PNG, PDF (Vektor) und SVG.
+* Sprache DE/FR; direkter Link auf Französisch: `…/?lang=fr`.
 
 ## Dateien
 | Datei | Inhalt |
 |---|---|
 | `app/app.R` | App-Logik und Grafiken |
-| `app/i18n.R` | **alle Texte DE/FR**, Szenarionamen, Hinweise/Quellen (hier anpassen) |
-| `app/data.csv` | Blatt `main_table` aus `Data_Wasserkraft_Zielerreichung_EP_2050+.xlsx` |
-| `app/www/` | Export-Skript, jsPDF + svg2pdf (lokal gebündelt, kein CDN) |
-
-Offene Platzhalter in `i18n.R`: Quellen der Restwasser-Szenarien und der Produktionsreihe 2000–2025 (`[Quelle ergänzen]`).
+| `app/i18n.R` | **alle Texte DE/FR**, Szenarionamen, Hinweise und Quellen pro Tab |
+| `app/data.csv` | Daten (Jahr, Indikator, Wert) |
+| `app/www/anim.js` | flüssige Jahres-Animation im Browser |
+| `app/www/export.js` | PNG/PDF/SVG-Export (mit jsPDF + svg2pdf, lokal gebündelt) |
+| `app/www/plotlyjs/` | plotly.js 2.35 (für eine Legende pro Panel) |
 
 ## Lokal starten
 ```r

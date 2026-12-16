@@ -1,47 +1,39 @@
 # Texte / textes  (DE + FR)
-# Edit labels here. {x} placeholders are filled in by tr(key, x = ...).
+# Edit labels here. {x} placeholders are filled in by tr(lang, key, x = ...).
 
-STUDY <- list(de = "ES2050+", fr = "SE2050+")   # label used in "Szenario Produktion ES2050+: ..."
+STUDY <- list(de = "EP2050+", fr = "PE2050+")   # used in "Szenario Produktion EP2050+: ..."
 
 TR <- list(
   de = list(
     title        = "Wasserkraft: Produktionsszenarien, Minderproduktion und Zielpfad",
-    lang         = "Sprache / Langue",
     proj         = "Produktionsszenario (Energieperspektiven 2050+)",
     sz           = "Minderproduktion nach Restwasser-Szenario",
-    target       = "Zielwert",
-    target_p     = "Ziel inkl. Minderproduktion (+1.47 TWh)",
-    target_p_note= "Die Sz-Korrektur zieht die Minderproduktion bereits ab. Mit +1.47 TWh würde sie doppelt gezählt.",
-    year         = "Jahr",
-    mid          = "Panel 2 anzeigen",
     sz_rel       = "Minderproduktion erst ab 2025 zählen",
-    anchor       = "Szenario auf Produktion 2025 verankern",
     sz_note      = "Sz-Werte sind kumulierte GWh; 2025 sind bereits rund 0.91 TWh enthalten.",
+    year         = "Jahr",
+    play         = "Abspielen",
+    pause        = "Pause",
     tab_time     = "Zeitverlauf",
-    tab_bridge   = "Brücke",
-    tab_matrix   = "Szenario-Matrix",
-    download     = "Download",
+    tab_bridge   = "kumuliert",
+    tab_matrix   = "Matrix",
     # series
     hist         = "Mittlere erw. Produktion (zielwertbereinigt)",
     proj1        = "Szenario Produktion {study}: {name}",
     proj2        = "Produktionsszenario",
     corr         = "Minderproduktionskorrigiertes Produktionsszenario",
-    tdot         = "Zielwert {t}",
-    tline        = "Zielpfad {t} (linear ab 2025)",
+    tdot         = "Zielwert Mantelerlass",
+    tline        = "Zielpfad Mantelerlass (linear ab 2025)",
     short        = "Lücke zum Zielpfad",
-    surplus      = "Über Zielpfad",
     minder       = "Minderproduktion",
     gap          = "Differenz zum Zielpfad",
     # panels
-    p1           = "1 · Szenario Produktion {study} und Zielwerte",
+    p1           = "1 · Szenario Produktion {study} und Zielwerte Mantelerlass",
     p2           = "2 · Projektion korrigiert für Minderproduktion nach Szenario {sz}",
     p3           = "3 · Zielpfad ab 2025 vs. minderproduktionskorrigiertes Produktionsszenario",
     # boxes
     vb_proj      = "Szenario Produktion",
-    vb_loss      = "Minderproduktion",
-    vb_corr      = "Korrigiert / Zielpfad",
-    vb_short     = "Lücke zum Zielpfad",
-    vb_surplus   = "Über Zielpfad",
+    vb_loss      = "Szenario Minderproduktion",
+    vb_gap       = "Gesamtlücke 2025–{yr}",
     req_title    = "Nötiger Zubau pro Jahr bis {T}, um linear auf Ziel zu kommen",
     req_sub      = "netto {net} + Ausgleich weiterer Minderproduktion {loss} · Szenario sieht vor: {scen}",
     req_done     = "Letztes Zieljahr ({T}) erreicht",
@@ -49,53 +41,43 @@ TR <- list(
     slope_title  = "Mittlerer Zubau pro Jahr gemäss Zielpfad (Steigung)",
     slope_none   = "nach {T}: Zielwert gehalten",
     per_year     = "TWh/a",
-    # bridge
+    # cumulative (bridge)
     b_start      = "Produktion 2025",
-    b_start_a    = "Ist 2025",
-    b_growth     = "Zubau Szenario",
-    b_loss       = "Minderproduktion",
-    b_corr       = "Korrigiert {yr}",
-    b_target     = "Zielpfad {yr}",
-    b_title      = "Von 2025 bis {yr}: {proj} · {sz} · Ziel {t}",
-    m_title      = "Differenz korrigiertes Szenario minus Zielpfad {t}, Jahr {yr} (TWh)",
+    b_corr       = "Minderproduktionskorrigiertes Produktionsszenario {yr}",
+    b_target     = "Zielpfad Mantelerlass {yr}",
+    b_title      = "Kumuliert 2025–{yr}",
+    m_title      = "Differenz minderproduktionskorrigiertes Szenario minus Zielpfad Mantelerlass, Jahr {yr} (TWh)",
     notes        = "Hinweise, Quellen und Lesehilfe",
-    src_short    = "Quellen: BFE Energieperspektiven 2050+; EnG Art. 2 Abs. 2; Restwasser-Szenarien Sz1-Sz4 [Quelle ergänzen]"
+    target_name  = "Zielwerte Mantelerlass",
+    src_short    = "Quellen: BFE Monitoringberichte und Energieperspektiven 2050+; EnG Art. 2 Abs. 2; Blum, Weinberg & Lanz (2026), hydrosuisse Journal 118 (2)"
   ),
   fr = list(
     title        = "Force hydraulique : scénarios de production, pertes de production et trajectoire cible",
-    lang         = "Sprache / Langue",
     proj         = "Scénario de production (Perspectives énergétiques 2050+)",
     sz           = "Perte de production selon scénario débits résiduels",
-    target       = "Valeur cible",
-    target_p     = "Cible incl. perte de production (+1,47 TWh)",
-    target_p_note= "La correction Sz déduit déjà la perte de production. Avec +1,47 TWh, elle serait comptée deux fois.",
-    year         = "Année",
-    mid          = "Afficher le panneau 2",
     sz_rel       = "Compter la perte de production à partir de 2025",
-    anchor       = "Ancrer le scénario sur la production 2025",
     sz_note      = "Les valeurs Sz sont des GWh cumulés ; 2025 contient déjà env. 0,91 TWh.",
+    year         = "Année",
+    play         = "Lecture",
+    pause        = "Pause",
     tab_time     = "Évolution",
-    tab_bridge   = "Pont",
-    tab_matrix   = "Matrice des scénarios",
-    download     = "Télécharger",
+    tab_bridge   = "cumulé",
+    tab_matrix   = "Matrice",
     hist         = "Production moyenne attendue (corrigée selon la valeur cible)",
     proj1        = "Scénario production {study} : {name}",
     proj2        = "Scénario de production",
     corr         = "Scénario de production corrigé des pertes",
-    tdot         = "Valeur cible {t}",
-    tline        = "Trajectoire cible {t} (linéaire dès 2025)",
+    tdot         = "Valeur cible acte modificateur unique",
+    tline        = "Trajectoire cible acte modificateur unique (linéaire dès 2025)",
     short        = "Écart par rapport à la trajectoire",
-    surplus      = "Au-dessus de la trajectoire",
     minder       = "Perte de production",
     gap          = "Écart par rapport à la trajectoire",
-    p1           = "1 · Scénario production {study} et valeurs cibles",
+    p1           = "1 · Scénario production {study} et valeurs cibles de l'acte modificateur unique",
     p2           = "2 · Projection corrigée des pertes de production selon le scénario {sz}",
     p3           = "3 · Trajectoire cible dès 2025 vs scénario de production corrigé des pertes",
     vb_proj      = "Scénario de production",
-    vb_loss      = "Perte de production",
-    vb_corr      = "Corrigé / trajectoire",
-    vb_short     = "Écart par rapport à la trajectoire",
-    vb_surplus   = "Au-dessus de la trajectoire",
+    vb_loss      = "Scénario perte de production",
+    vb_gap       = "Écart total 2025–{yr}",
     req_title    = "Ajout annuel nécessaire jusqu'en {T} pour rejoindre la cible de manière linéaire",
     req_sub      = "net {net} + compensation des pertes futures {loss} · le scénario prévoit : {scen}",
     req_done     = "Dernière année cible ({T}) atteinte",
@@ -104,15 +86,13 @@ TR <- list(
     slope_none   = "après {T} : valeur cible maintenue",
     per_year     = "TWh/an",
     b_start      = "Production 2025",
-    b_start_a    = "Effectif 2025",
-    b_growth     = "Développement scénario",
-    b_loss       = "Perte de production",
-    b_corr       = "Corrigé {yr}",
-    b_target     = "Trajectoire {yr}",
-    b_title      = "De 2025 à {yr} : {proj} · {sz} · cible {t}",
-    m_title      = "Écart scénario corrigé moins trajectoire {t}, année {yr} (TWh)",
+    b_corr       = "Scénario de production corrigé des pertes {yr}",
+    b_target     = "Trajectoire cible {yr}",
+    b_title      = "Cumulé 2025–{yr}",
+    m_title      = "Écart scénario corrigé des pertes moins trajectoire cible, année {yr} (TWh)",
     notes        = "Remarques, sources et aide à la lecture",
-    src_short    = "Sources : OFEN Perspectives énergétiques 2050+ ; LEne art. 2 al. 2 ; scénarios débits résiduels Sz1-Sz4 [source à compléter]"
+    target_name  = "Valeurs cibles acte modificateur unique",
+    src_short    = "Sources : OFEN rapports de monitoring et Perspectives énergétiques 2050+ ; LEne art. 2 al. 2 ; Blum, Weinberg & Lanz (2026), hydrosuisse Journal 118 (2)"
   )
 )
 
@@ -140,93 +120,112 @@ SZ_LABELS <- list(
          Sz4_simultan_dynamische_Dotation = "Sz4 : dotation dynamique simultanée")
 )
 
-TARGET_LABELS <- list(
-  de = c(ES2050 = "ES2050", Mantelerlass = "Mantelerlass"),
-  fr = c(ES2050 = "SE2050", Mantelerlass = "Acte modificateur unique")
+# ---- Notes (closed by default, one set per tab; sources second last) ---------
+SRC <- list(
+  de = list(title = "Quellen", body = '
+<ul>
+<li><b>Produktion 2000–2025</b> (mittlere erwartete Produktion, zielwertbereinigt): Bundesamt für Energie BFE,
+Monitoringberichte Energiestrategie 2050.
+<a href="https://pubdb.bfe.admin.ch/de/sammlungen/energieversorgung-07044-07058-index.html" target="_blank">pubdb.bfe.admin.ch</a></li>
+<li><b>Produktionsszenarien</b> (WWB, Zero Basis/A/B/C; KKW-Laufzeit 50 bzw. 60 Jahre): BFE, Energieperspektiven 2050+,
+detaillierte Szenarienergebnisse (Prognos, TEP Energy, INFRAS, 2020/2021).
+<a href="https://pubdb.bfe.admin.ch/de/sammlungen/energieperspektiven2050plus" target="_blank">pubdb.bfe.admin.ch</a></li>
+<li><b>Minderproduktion Sz1–Sz4</b> (Restwasser): Blum, Manuel; Weinberg, Lia; Lanz, Sarah (2026).
+Produktionsminderungen aufgrund Restwasserbestimmungen: Aktualisierung der Studie aus dem Jahr 2018.
+<i>hydrosuisse Journal</i> 118 (2), S. 5–16.</li>
+<li><b>Zielwerte Mantelerlass</b>: Bundesgesetz über eine sichere Stromversorgung mit erneuerbaren Energien
+(Volksabstimmung 9.6.2024); Energiegesetz (EnG, SR 730.0) Art. 2 Abs. 2: mindestens 37 900 GWh (2035) und 39 200 GWh (2050).
+<a href="https://www.fedlex.admin.ch/eli/cc/2017/762/de" target="_blank">fedlex.admin.ch</a></li>
+</ul>'),
+  fr = list(title = "Sources", body = '
+<ul>
+<li><b>Production 2000–2025</b> (production moyenne attendue, corrigée selon la valeur cible) : Office fédéral de l\'énergie OFEN,
+rapports de monitoring de la Stratégie énergétique 2050.
+<a href="https://pubdb.bfe.admin.ch/de/sammlungen/energieversorgung-07044-07058-index.html" target="_blank">pubdb.bfe.admin.ch</a></li>
+<li><b>Scénarios de production</b> (PPA, ZÉRO Base/A/B/C ; durée d\'exploitation des centrales nucléaires 50 ou 60 ans) :
+OFEN, Perspectives énergétiques 2050+, résultats détaillés des scénarios (Prognos, TEP Energy, INFRAS, 2020/2021).
+<a href="https://pubdb.bfe.admin.ch/de/sammlungen/energieperspektiven2050plus" target="_blank">pubdb.bfe.admin.ch</a></li>
+<li><b>Pertes de production Sz1–Sz4</b> (débits résiduels) : Blum, Manuel ; Weinberg, Lia ; Lanz, Sarah (2026).
+Produktionsminderungen aufgrund Restwasserbestimmungen: Aktualisierung der Studie aus dem Jahr 2018.
+<i>hydrosuisse Journal</i> 118 (2), p. 5–16.</li>
+<li><b>Valeurs cibles de l\'acte modificateur unique</b> : loi fédérale relative à un approvisionnement en électricité sûr reposant
+sur des énergies renouvelables (votation populaire du 9.6.2024) ; loi sur l\'énergie (LEne, RS 730.0) art. 2 al. 2 :
+au moins 37 900 GWh (2035) et 39 200 GWh (2050).
+<a href="https://www.fedlex.admin.ch/eli/cc/2017/762/fr" target="_blank">fedlex.admin.ch</a></li>
+</ul>')
 )
 
-# ---- Notes panel (HTML) ----------------------------------------------------
+ASSUME <- list(
+  de = list(title = "Annahmen", body = '
+<ul>
+<li>Die Produktionsszenarien sind auf die mittlere erwartete Produktion 2025 (36.724 TWh) verankert: Ab 2025 wird nur der
+Zuwachs des Szenarios übernommen.</li>
+<li>Sz-Werte sind kumulierte GWh und werden in TWh umgerechnet. Standard: nur die zusätzliche Minderproduktion ab 2025 wird abgezogen.</li>
+<li>Der Zielpfad ist eine Gerade von der Produktion 2025 zu den Zielwerten des Mantelerlasses (2035, 2050), danach konstant.</li>
+</ul>'),
+  fr = list(title = "Hypothèses", body = '
+<ul>
+<li>Les scénarios de production sont ancrés sur la production moyenne attendue 2025 (36,724 TWh) : seule la croissance du
+scénario dès 2025 est reprise.</li>
+<li>Les valeurs Sz sont des GWh cumulés, convertis en TWh. Par défaut, seule la perte supplémentaire depuis 2025 est déduite.</li>
+<li>La trajectoire cible est une droite reliant la production 2025 aux valeurs cibles de l\'acte modificateur unique (2035, 2050),
+constante ensuite.</li>
+</ul>')
+)
+
 NOTES <- list(
   de = list(
-    list(title = "Quellen", body = '
-<ul>
-<li><b>Produktionsszenarien</b> (WWB, Zero Basis/A/B/C; KKW-Laufzeit 50 bzw. 60 Jahre):
-Bundesamt für Energie BFE, <i>Energieperspektiven 2050+</i>, Prognos AG, TEP Energy GmbH, INFRAS AG, 2020/2021.
-<a href="https://www.bfe.admin.ch/bfe/de/home/politik/energieperspektiven-2050-plus.html" target="_blank">bfe.admin.ch</a></li>
-<li><b>Zielwert ES2050</b>: Richtwert 37 400 GWh im Jahr 2035, Energiegesetz (EnG, SR 730.0) vom 30.9.2016, Art. 2 Abs. 2 (ursprüngliche Fassung).</li>
-<li><b>Zielwert Mantelerlass</b>: Bundesgesetz über eine sichere Stromversorgung mit erneuerbaren Energien
-(Parlament 29.9.2023, Volksabstimmung 9.6.2024); EnG Art. 2 Abs. 2: mindestens 37 900 GWh (2035) und 39 200 GWh (2050).
-<a href="https://www.fedlex.admin.ch/eli/cc/2017/762/de" target="_blank">fedlex.admin.ch</a></li>
-<li><b>Minderproduktion Sz1–Sz4</b> (Restwasser): [Studie / Quelle ergänzen].</li>
-<li><b>Mittlere erwartete Produktion 2000–2025</b> (zielwertbereinigt): [Quelle ergänzen].</li>
-<li>Datengrundlage: <code>Data_Wasserkraft_Zielerreichung_EP_2050+.xlsx</code>, Blatt <code>main_table</code>.</li>
-</ul>'),
-    list(title = "Lesehilfe Panel 1", body = '
-<p>Absolute Jahresproduktion in TWh. Schwarz: mittlere erwartete Produktion 2000–2025.
-Blau: das gewählte Produktionsszenario der Energieperspektiven 2050+, ohne Abzug der Restwasser-Minderproduktion.
-Die Punkte sind die gesetzlichen Zielwerte ohne Minderproduktion (ES2050 2035; Mantelerlass 2035 und 2050).
-Liegt die blaue Linie unter einem Punkt, erreicht das Szenario den Zielwert schon vor jeder Minderproduktion nicht.</p>'),
-    list(title = "Lesehilfe Panel 2", body = '
+    time = list(
+      list(title = "Lesehilfe Panel 1", body = '
+<p>Absolute Jahresproduktion in TWh. Schwarz: mittlere erwartete Produktion 2000–2025. Blau: das gewählte Produktionsszenario
+der Energieperspektiven 2050+, ohne Abzug der Restwasser-Minderproduktion. Die Punkte sind die Zielwerte des Mantelerlasses
+(2035 und 2050). Liegt die blaue Linie unter einem Punkt, verfehlt das Szenario den Zielwert schon vor jeder Minderproduktion.</p>'),
+      list(title = "Lesehilfe Panel 2", body = '
 <p>Hellblau: Produktionsszenario wie in Panel 1. Dunkelblau: dasselbe Szenario minus die Minderproduktion des gewählten
 Restwasser-Szenarios (Sz1–Sz4). Der vertikale Abstand der beiden Linien ist die Minderproduktion im jeweiligen Jahr (Tooltip).</p>'),
-    list(title = "Lesehilfe Panel 3", body = '
-<p>Rot: gerade Linie von der Produktion 2025 zu den Zielwerten (Zielpfad), nach dem letzten Zieljahr konstant.
-Dunkelblau: minderproduktionskorrigiertes Produktionsszenario. Rote Fläche: das Szenario liegt unter dem Zielpfad (Lücke);
-grüne Fläche: darüber. Die Flächen werden mit dem Play-Knopf Jahr für Jahr aufgebaut.</p>'),
-    list(title = "Kennzahlen unter der Grafik", body = '
-<p><b>Nötiger Zubau pro Jahr</b>: Jahresproduktion, die ab dem gewählten Jahr jedes Jahr dazukommen muss, damit das
-korrigierte Szenario linear den nächsten Zielwert erreicht. Netto = (Zielwert − korrigierte Produktion) / verbleibende Jahre;
-dazu kommt der Ausgleich der Minderproduktion, die bis zum Zieljahr gemäss Sz-Szenario noch anfällt.
-Zum Vergleich: der mittlere jährliche Zuwachs, den das unkorrigierte Szenario im selben Zeitraum vorsieht.
-Es handelt sich um Produktion (TWh/a), nicht um installierte Leistung.</p>
-<p><b>Mittlerer Zubau gemäss Zielpfad</b>: Steigung der Zielgeraden, getrennt für 2025–2035 und 2035–2050.
-Der Abschnitt des aktuellen Jahres ist hervorgehoben.</p>'),
-    list(title = "Annahmen", body = '
-<ul>
-<li>Sz-Werte sind kumulierte GWh und werden in TWh umgerechnet. Standard: nur die zusätzliche Minderproduktion ab 2025 wird abgezogen.</li>
-<li>Der Zielpfad startet bei der mittleren erwarteten Produktion 2025 (36.724 TWh).</li>
-<li>Die Zielwerte „+1.47 TWh“ zählen die Minderproduktion zusammen mit der Sz-Korrektur doppelt und sind deshalb standardmässig aus.</li>
-</ul>')
+      list(title = "Lesehilfe Panel 3", body = '
+<p>Orange: gerade Linie von der Produktion 2025 zu den Zielwerten (Zielpfad), nach 2050 konstant. Dunkelblau:
+minderproduktionskorrigiertes Produktionsszenario. Rote Fläche: Lücke zwischen Szenario und Zielpfad; sie wird mit dem
+Play-Knopf Jahr für Jahr aufgebaut. Die Box „Gesamtlücke“ zeigt die Differenz im gewählten Jahr.</p>
+<p>Darunter: der jährliche Zubau (Produktion, TWh/a), der ab dem gewählten Jahr nötig wäre, um den nächsten Zielwert
+linear zu erreichen, inklusive Ausgleich der noch folgenden Minderproduktion; daneben die Steigung des Zielpfads.</p>')),
+    bridge = list(
+      list(title = "Lesehilfe", body = '
+<p>Die Grafik zerlegt die Entwicklung von 2025 bis zum gewählten Jahr: Ausgangspunkt ist die Produktion 2025; hinzu kommt der
+Zuwachs des Produktionsszenarios, abgezogen wird die Minderproduktion des Restwasser-Szenarios. Das Ergebnis ist das
+minderproduktionskorrigierte Produktionsszenario. Der Pfeil zeigt die Differenz zum Zielpfad im selben Jahr.</p>')),
+    matrix = list(
+      list(title = "Lesehilfe", body = '
+<p>Jede Zelle zeigt für das gewählte Jahr die Differenz zwischen dem minderproduktionskorrigierten Produktionsszenario und dem
+Zielpfad, für alle Kombinationen aus Produktionsszenario (Zeilen) und Restwasser-Szenario (Spalten). Rot: unter dem Zielpfad.
+Die gewählte Kombination ist schwarz umrandet. Mit dem Play-Knopf lässt sich verfolgen, wie sich die Lücken über die Zeit entwickeln.</p>'))
   ),
   fr = list(
-    list(title = "Sources", body = '
-<ul>
-<li><b>Scénarios de production</b> (PPA, ZÉRO Base/A/B/C ; durée d\'exploitation des centrales nucléaires 50 ou 60 ans) :
-Office fédéral de l\'énergie OFEN, <i>Perspectives énergétiques 2050+</i>, Prognos AG, TEP Energy GmbH, INFRAS AG, 2020/2021.
-<a href="https://www.bfe.admin.ch/bfe/fr/home/politique/perspectives-energetiques-2050-plus.html" target="_blank">bfe.admin.ch</a></li>
-<li><b>Valeur cible SE2050</b> : valeur indicative de 37 400 GWh en 2035, loi sur l\'énergie (LEne, RS 730.0) du 30.9.2016, art. 2 al. 2 (version initiale).</li>
-<li><b>Valeur cible acte modificateur unique</b> : loi fédérale relative à un approvisionnement en électricité sûr reposant sur des énergies renouvelables
-(Parlement 29.9.2023, votation populaire 9.6.2024) ; LEne art. 2 al. 2 : au moins 37 900 GWh (2035) et 39 200 GWh (2050).
-<a href="https://www.fedlex.admin.ch/eli/cc/2017/762/fr" target="_blank">fedlex.admin.ch</a></li>
-<li><b>Pertes de production Sz1–Sz4</b> (débits résiduels) : [étude / source à compléter].</li>
-<li><b>Production moyenne attendue 2000–2025</b> (corrigée selon la valeur cible) : [source à compléter].</li>
-<li>Données : <code>Data_Wasserkraft_Zielerreichung_EP_2050+.xlsx</code>, feuille <code>main_table</code>.</li>
-</ul>'),
-    list(title = "Aide à la lecture, panneau 1", body = '
-<p>Production annuelle absolue en TWh. Noir : production moyenne attendue 2000–2025.
-Bleu : le scénario de production choisi des Perspectives énergétiques 2050+, sans déduction des pertes liées aux débits résiduels.
-Les points sont les valeurs cibles légales sans pertes (SE2050 2035 ; acte modificateur unique 2035 et 2050).
-Si la ligne bleue passe sous un point, le scénario manque la cible avant même toute perte de production.</p>'),
-    list(title = "Aide à la lecture, panneau 2", body = '
-<p>Bleu clair : scénario de production comme au panneau 1. Bleu foncé : le même scénario moins les pertes du scénario
-débits résiduels choisi (Sz1–Sz4). L\'écart vertical entre les deux lignes correspond à la perte de production de l\'année (infobulle).</p>'),
-    list(title = "Aide à la lecture, panneau 3", body = '
-<p>Rouge : droite reliant la production 2025 aux valeurs cibles (trajectoire cible), constante après la dernière année cible.
-Bleu foncé : scénario de production corrigé des pertes. Surface rouge : le scénario est sous la trajectoire (écart) ;
-surface verte : au-dessus. Les surfaces se construisent année après année avec le bouton lecture.</p>'),
-    list(title = "Indicateurs sous le graphique", body = '
-<p><b>Ajout annuel nécessaire</b> : production annuelle à ajouter chaque année à partir de l\'année choisie pour que le
-scénario corrigé atteigne linéairement la prochaine valeur cible. Net = (valeur cible − production corrigée) / années restantes ;
-s\'y ajoute la compensation des pertes encore attendues jusqu\'à l\'année cible selon le scénario Sz.
-À titre de comparaison : la croissance annuelle moyenne prévue par le scénario non corrigé sur la même période.
-Il s\'agit de production (TWh/an), pas de puissance installée.</p>
-<p><b>Ajout moyen selon la trajectoire</b> : pente de la droite cible, séparément pour 2025–2035 et 2035–2050.
-Le segment de l\'année en cours est mis en évidence.</p>'),
-    list(title = "Hypothèses", body = '
-<ul>
-<li>Les valeurs Sz sont des GWh cumulés, convertis en TWh. Par défaut, seule la perte supplémentaire depuis 2025 est déduite.</li>
-<li>La trajectoire cible part de la production moyenne attendue 2025 (36,724 TWh).</li>
-<li>Les cibles « +1,47 TWh » compteraient les pertes deux fois avec la correction Sz ; elles sont donc désactivées par défaut.</li>
-</ul>')
+    time = list(
+      list(title = "Aide à la lecture, panneau 1", body = '
+<p>Production annuelle absolue en TWh. Noir : production moyenne attendue 2000–2025. Bleu : le scénario de production choisi des
+Perspectives énergétiques 2050+, sans déduction des pertes liées aux débits résiduels. Les points sont les valeurs cibles de l\'acte
+modificateur unique (2035 et 2050). Si la ligne bleue passe sous un point, le scénario manque la cible avant même toute perte.</p>'),
+      list(title = "Aide à la lecture, panneau 2", body = '
+<p>Bleu clair : scénario de production comme au panneau 1. Bleu foncé : le même scénario moins les pertes du scénario débits
+résiduels choisi (Sz1–Sz4). L\'écart vertical entre les deux lignes correspond à la perte de production de l\'année (infobulle).</p>'),
+      list(title = "Aide à la lecture, panneau 3", body = '
+<p>Orange : droite reliant la production 2025 aux valeurs cibles (trajectoire cible), constante après 2050. Bleu foncé : scénario
+de production corrigé des pertes. Surface rouge : écart entre le scénario et la trajectoire ; elle se construit année après année
+avec le bouton lecture. La case « Écart total » indique la différence pour l\'année choisie.</p>
+<p>En dessous : l\'ajout annuel (production, TWh/an) nécessaire dès l\'année choisie pour atteindre linéairement la prochaine
+valeur cible, y compris la compensation des pertes encore à venir ; à côté, la pente de la trajectoire cible.</p>')),
+    bridge = list(
+      list(title = "Aide à la lecture", body = '
+<p>Le graphique décompose l\'évolution de 2025 à l\'année choisie : point de départ, la production 2025 ; s\'y ajoute la croissance
+du scénario de production, puis on déduit la perte de production du scénario débits résiduels. Le résultat est le scénario de
+production corrigé des pertes. La flèche montre l\'écart par rapport à la trajectoire cible la même année.</p>')),
+    matrix = list(
+      list(title = "Aide à la lecture", body = '
+<p>Chaque cellule montre, pour l\'année choisie, l\'écart entre le scénario de production corrigé des pertes et la trajectoire cible,
+pour toutes les combinaisons de scénario de production (lignes) et de scénario débits résiduels (colonnes). Rouge : sous la
+trajectoire. La combinaison choisie est encadrée en noir. Le bouton lecture montre l\'évolution des écarts dans le temps.</p>'))
   )
 )
+for (l in c("de", "fr")) for (tb in names(NOTES[[l]]))
+  NOTES[[l]][[tb]] <- c(NOTES[[l]][[tb]], list(SRC[[l]], ASSUME[[l]]))   # sources second last
