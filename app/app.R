@@ -219,6 +219,14 @@ dl_buttons <- function(id) {
                     onclick = sprintf("exportPlot('%s','%s')", id, f), toupper(f))))
 }
 
+# Boxes are filled and updated by www/anim.js, in sync with the animation (no round trip to R)
+kbox <- function(id, bg, sub = FALSE) {
+  div(id = id, class = "kbox", style = paste0("background:", bg),
+      div(class = "kbox-title", id = paste0(id, "_t"), HTML("&nbsp;")),
+      div(class = "kbox-value", id = paste0(id, "_v"), HTML("&nbsp;")),
+      if (sub) div(class = "kbox-sub", id = paste0(id, "_s")))
+}
+
 player <- div(
   class = "player card shadow-sm mb-3",
   div(class = "card-body d-flex align-items-center gap-4 py-3",
@@ -251,7 +259,10 @@ ui <- page_sidebar(
       #yr_range{height:2rem}
       #yr_range::-webkit-slider-thumb{width:1.4rem;height:1.4rem;margin-top:-.45rem}
       .tick-row{padding:0 .5rem}
-      .bslib-value-box .value-box-value{font-size:1.45rem}
+      .kbox{color:#fff;border-radius:.5rem;padding:1rem 1.25rem;height:100%;transition:background-color .2s}
+      .kbox-title{font-size:.95rem;opacity:.95}
+      .kbox-value{font-size:1.7rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25}
+      .kbox-sub{font-size:.85rem;opacity:.9;margin-top:.25rem}
       .kpi-sub{font-size:.85rem;opacity:.9}
       .accordion-button{font-weight:600}
     "))
@@ -266,17 +277,18 @@ ui <- page_sidebar(
     div(class = "small text-muted", textOutput("sz_note"))
   ),
   player,
-  layout_columns(
-    fill = FALSE, col_widths = c(4, 4, 4),
-    value_box(textOutput("vb_proj_t"), textOutput("vb_proj"), theme = value_box_theme(bg = COL$proj, fg = "white")),
-    value_box(textOutput("vb_loss_t"), textOutput("vb_loss"), theme = value_box_theme(bg = COL$loss, fg = "white")),
-    uiOutput("vb_gap")
-  ),
+  div(class = "row g-3 mb-3",
+      div(class = "col-md-4", kbox("vb_proj", COL$proj)),
+      div(class = "col-md-4", kbox("vb_loss", COL$loss)),
+      div(class = "col-md-4", kbox("vb_gap", COL$short_s))),
   navset_card_underline(
     id = "tabs",
     nav_panel(value = "time", title = textOutput("tab_time", inline = TRUE),
               card_body(class = "p-1", dl_buttons("p_time"), plotlyOutput("p_time", height = "1080px")),
-              uiOutput("kpis"), uiOutput("notes_time")),
+              div(class = "row g-3 mt-1",
+                  div(class = "col-md-6", kbox("kp_req", "#7F1D1D", sub = TRUE)),
+                  div(class = "col-md-6", kbox("kp_slope", "#374151", sub = TRUE))),
+              uiOutput("notes_time")),
     nav_panel(value = "bridge", title = textOutput("tab_bridge", inline = TRUE),
               card_body(class = "p-1", dl_buttons("p_bridge"), plotlyOutput("p_bridge", height = "600px")),
               uiOutput("notes_bridge")),
@@ -317,27 +329,27 @@ server <- function(input, output, session) {
   output$tab_bridge <- renderText(tr(L(), "tab_bridge"))
   output$tab_matrix <- renderText(tr(L(), "tab_matrix"))
 
-  # ---- value boxes
-  output$vb_proj_t <- renderText(tr(L(), "vb_proj"))
-  output$vb_loss_t <- renderText(tr(L(), "vb_loss"))
-  output$vb_proj <- renderText(paste(fmt(now()$proj, 2, L()), "TWh"))
-  output$vb_loss <- renderText(paste(fsign(-now()$loss, 2, L()), "TWh"))
-  output$vb_gap <- renderUI({
-    g <- now()$gap; l <- L()
-    value_box(tr(l, "vb_gap", yr = yr()), paste(fsign(g, 2, l), "TWh"),
-              theme = value_box_theme(bg = if (g < 0) COL$short_s else COL$surplus_s, fg = "white"))
-  })
-
-  kp <- reactive(on_target(dat(), yr(), L()))
-  output$kpis <- renderUI({
-    k <- kp()
-    layout_columns(
-      fill = FALSE, col_widths = c(6, 6), class = "mt-2",
-      value_box(k$req_title, k$req_val, div(class = "kpi-sub", HTML(k$req_sub)),
-                theme = value_box_theme(bg = if (k$req_bad) "#7F1D1D" else "#14532D", fg = "white")),
-      value_box(tr(L(), "slope_title"), k$slope_val, div(class = "kpi-sub", HTML(k$slope_sub)),
-                theme = value_box_theme(bg = "#374151", fg = "white"))
-    )
+  # ---- per-year values for boxes, KPIs and export footer, sent once per scenario / language
+  observe({
+    l <- L(); d <- dat()
+    strip <- function(x) gsub("</?b>", "", x)
+    src <- paste0("<span style='color:#666'>", tr(l, "src_short"), "</span>")
+    base <- paste0(plab(l, input$proj), " · ", slab(l, input$sz), " · ", tr(l, "target_name"))
+    sub <- paste0("<br><span style='font-size:13px;font-weight:normal'>", base, "</span>")
+    fr <- lapply(seq_len(nrow(d)), function(i) {
+      y <- d$Jahr[i]; k <- on_target(d, y, l)
+      list(proj = paste(fmt(d$proj[i], 2, l), "TWh"), loss = paste(fsign(-d$loss[i], 2, l), "TWh"),
+           gap = paste(fsign(d$gap[i], 2, l), "TWh"), gap_t = tr(l, "vb_gap", yr = y), gap_neg = d$gap[i] < 0,
+           req_t = k$req_title, req_v = k$req_val, req_s = k$req_sub, req_bad = k$req_bad,
+           slope_v = k$slope_val, slope_s = k$slope_sub,
+           ex_title = paste0(tr(l, "title"), " – ", y, sub),
+           ex_footer = paste0("<b>", k$req_title, ": ", k$req_val, "</b>  (", strip(k$req_sub), ")<br>",
+                              "<b>", tr(l, "slope_title"), ":</b> ", strip(k$slope_sub), "<br>", src),
+           ex_file = paste0("wasserkraft_", input$proj, "_", substr(input$sz, 1, 3), "_", y))
+    })
+    session$sendCustomMessage("box-data", list(
+      start = START, proj_t = tr(l, "vb_proj"), loss_t = tr(l, "vb_loss"), slope_t = tr(l, "slope_title"),
+      col_neg = COL$short_s, col_pos = COL$surplus_s, frames = fr))
   })
 
   # ---- time chart: R renders on settings change; the browser animates the cursor
@@ -414,16 +426,11 @@ server <- function(input, output, session) {
 
   # ---- export metadata (title + footer for PNG / PDF / SVG)
   observe({
-    l <- L(); y <- yr(); k <- kp()
+    l <- L(); y <- yr()
     base <- paste0(plab(l, input$proj), " · ", slab(l, input$sz), " · ", tr(l, "target_name"))
-    strip <- function(x) gsub("</?b>", "", x)
     src <- paste0("<span style='color:#666'>", tr(l, "src_short"), "</span>")
-    foot_time <- paste0("<b>", k$req_title, ": ", k$req_val, "</b>  (", strip(k$req_sub), ")<br>",
-                        "<b>", tr(l, "slope_title"), ":</b> ", strip(k$slope_sub), "<br>", src)
     fn <- paste0("wasserkraft_", input$proj, "_", substr(input$sz, 1, 3), "_", y)
     sub <- paste0("<br><span style='font-size:13px;font-weight:normal'>", base, "</span>")
-    session$sendCustomMessage("export-meta", list(id = "p_time", title = paste0(tr(l, "title"), " – ", y, sub),
-                                                 footer = foot_time, filename = fn, width = 1400, height = 1300))
     session$sendCustomMessage("export-meta", list(id = "p_bridge", title = paste0(tr(l, "title"), sub), footer = src,
                                                  filename = paste0(fn, "_kumuliert"), width = 1300, height = 760))
     session$sendCustomMessage("export-meta", list(id = "p_matrix", title = paste0(tr(l, "title"), sub), footer = src,

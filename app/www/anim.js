@@ -3,7 +3,35 @@
 // at a fractional year t on every animation frame and reports whole years back to Shiny (input$year).
 (function () {
   var START = 2025, END = 2060, SPEED = 4;        // years per second while playing
-  var A = { d: null, t: START, playing: false, last: null, busy: false, sent: null, pending: false };
+  var A = { d: null, box: null, t: START, playing: false, last: null, busy: false, pending: false,
+            sent: null, want: null, waiting: false, waitTimer: null, shownYear: null };
+
+  function setText(id, v, html) { var e = document.getElementById(id); if (!e) return; if (html) e.innerHTML = v; else e.textContent = v; }
+  // Boxes / KPIs / export footer: precomputed per year by R, switched here on every frame
+  function updateBoxes(y, force) {
+    var B = A.box; if (!B) return;
+    if (y === A.shownYear && !force) return;
+    var f = B.frames[y - B.start]; if (!f) return;
+    A.shownYear = y;
+    setText('vb_proj_t', B.proj_t); setText('vb_proj_v', f.proj);
+    setText('vb_loss_t', B.loss_t); setText('vb_loss_v', f.loss);
+    setText('vb_gap_t', f.gap_t); setText('vb_gap_v', f.gap);
+    var g = document.getElementById('vb_gap'); if (g) g.style.background = f.gap_neg ? B.col_neg : B.col_pos;
+    setText('kp_req_t', f.req_t); setText('kp_req_v', f.req_v); setText('kp_req_s', f.req_s, true);
+    var r = document.getElementById('kp_req'); if (r) r.style.background = f.req_bad ? '#7F1D1D' : '#14532D';
+    setText('kp_slope_t', B.slope_t); setText('kp_slope_v', f.slope_v); setText('kp_slope_s', f.slope_s, true);
+    window.exportMeta = window.exportMeta || {};
+    window.exportMeta.p_time = { id: 'p_time', title: f.ex_title, footer: f.ex_footer, filename: f.ex_file,
+                                 width: 1400, height: 1300 };
+  }
+  // Send the year to R only when R is idle (kumuliert / Matrix tabs); never queue up a backlog
+  function flushYear() {
+    if (!window.Shiny || !Shiny.setInputValue || A.waiting || A.want === A.sent || A.want === null) return;
+    A.sent = A.want; A.waiting = true;
+    Shiny.setInputValue('year', A.sent);
+    clearTimeout(A.waitTimer);
+    A.waitTimer = setTimeout(function () { A.waiting = false; flushYear(); }, 600);
+  }
 
   function gd() { return document.getElementById('p_time'); }
   function ready(g) { return g && g.data && g._fullLayout && A.d; }
@@ -39,7 +67,8 @@
     var y = Math.floor(t + 1e-6);
     var lab = document.getElementById('yr_label'); if (lab) lab.textContent = y;
     var r = document.getElementById('yr_range'); if (r && document.activeElement !== r) r.value = t;
-    if (y !== A.sent && window.Shiny && Shiny.setInputValue) { A.sent = y; Shiny.setInputValue('year', y); }
+    updateBoxes(y);
+    if (y !== A.want) { A.want = y; flushYear(); }
   }
 
   function draw(t) {
@@ -102,11 +131,13 @@
       setTimeout(function () { draw(A.t); }, 30);
       setTimeout(function () { draw(A.t); }, 300);
     });
+    Shiny.addCustomMessageHandler('box-data', function (b) { A.box = b; updateBoxes(Math.floor(A.t + 1e-6), true); });
+    $(document).on('shiny:idle', function () { clearTimeout(A.waitTimer); A.waiting = false; flushYear(); });
     Shiny.addCustomMessageHandler('player-labels', function (m) {
       var b = document.getElementById('play_btn'); if (!b) return;
       b.dataset.play = m.play; b.dataset.pause = m.pause; setPlayIcon();
     });
-    $(document).on('shiny:connected', function () { A.sent = null; updateControls(A.t); });
+    $(document).on('shiny:connected', function () { A.sent = null; A.want = null; A.waiting = false; updateControls(A.t); });
   }
   if (window.Shiny && Shiny.addCustomMessageHandler) init();
   else document.addEventListener('DOMContentLoaded', init);
