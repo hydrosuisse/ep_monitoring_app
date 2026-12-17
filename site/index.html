@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wasserkraft / Force hydraulique – EP2050+</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar"><h1 id="app_title"></h1></header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="controls">
+      <div class="field">
+        <div class="lbl">Sprache / Langue</div>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="lang" value="de" checked> Deutsch</label>
+          <label><input type="radio" name="lang" value="fr"> Français</label>
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="proj" data-i18n="proj"></label>
+        <select id="proj"></select>
+      </div>
+      <div class="field">
+        <label class="lbl" for="sz" data-i18n="sz"></label>
+        <select id="sz"></select>
+      </div>
+      <div class="field">
+        <label class="chk"><input type="checkbox" id="sz_rel" checked> <span data-i18n="sz_rel"></span></label>
+        <div class="muted small" data-i18n="sz_note"></div>
+      </div>
+    </div>
+    <section class="about">
+      <h2 data-i18n="about"></h2>
+      <div id="about_text"></div>
+    </section>
+  </aside>
+
+  <main class="main">
+    <div class="player">
+      <button id="play_btn" type="button" class="play-btn" aria-label="Abspielen">
+        <svg class="ico-play" viewBox="0 0 24 24" width="28" height="28"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>
+        <svg class="ico-pause" viewBox="0 0 24 24" width="28" height="28" style="display:none"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>
+      </button>
+      <div class="yr-box">
+        <div class="yr-cap" data-i18n="year"></div>
+        <div id="yr_label" class="yr-label">2025</div>
+      </div>
+      <div class="yr-slider">
+        <input id="yr_range" type="range" min="2025" max="2050" step="0.05" value="2025">
+        <div class="ticks"><span>2025</span><span>2030</span><span>2035</span><span>2040</span><span>2045</span><span>2050</span></div>
+      </div>
+    </div>
+
+    <div class="boxes">
+      <div class="kbox" id="vb_proj"><div class="kbox-title" id="vb_proj_t"></div><div class="kbox-value" id="vb_proj_v"></div></div>
+      <div class="kbox" id="vb_loss"><div class="kbox-title" id="vb_loss_t"></div><div class="kbox-value" id="vb_loss_v"></div></div>
+      <div class="kbox" id="vb_gap"><div class="kbox-title" id="vb_gap_t"></div><div class="kbox-value" id="vb_gap_v"></div></div>
+    </div>
+
+    <div class="card">
+      <nav class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="time" class="active" data-i18n="tab_time"></button>
+        <button type="button" role="tab" data-tab="bridge" data-i18n="tab_bridge"></button>
+        <button type="button" role="tab" data-tab="matrix" data-i18n="tab_matrix"></button>
+      </nav>
+
+      <section class="tabpane active" data-pane="time">
+        <div class="dl"><span data-i18n="download"></span>
+          <button type="button" data-export="time" data-fmt="png">PNG</button>
+          <button type="button" data-export="time" data-fmt="pdf">PDF</button>
+          <button type="button" data-export="time" data-fmt="svg">SVG</button></div>
+        <div class="chart" id="c_time"></div>
+        <div class="boxes two">
+          <div class="kbox" id="kp_req"><div class="kbox-title" id="kp_req_t"></div><div class="kbox-value" id="kp_req_v"></div><div class="kbox-sub" id="kp_req_s"></div></div>
+          <div class="kbox" id="kp_slope"><div class="kbox-title" id="kp_slope_t"></div><div class="kbox-value" id="kp_slope_v"></div><div class="kbox-sub" id="kp_slope_s"></div></div>
+        </div>
+        <div class="notes" data-notes="time"></div>
+      </section>
+
+      <section class="tabpane" data-pane="bridge">
+        <div class="dl"><span data-i18n="download"></span>
+          <button type="button" data-export="bridge" data-fmt="png">PNG</button>
+          <button type="button" data-export="bridge" data-fmt="pdf">PDF</button>
+          <button type="button" data-export="bridge" data-fmt="svg">SVG</button></div>
+        <div class="chart" id="c_bridge"></div>
+        <div class="notes" data-notes="bridge"></div>
+      </section>
+
+      <section class="tabpane" data-pane="matrix">
+        <div class="dl"><span data-i18n="download"></span>
+          <button type="button" data-export="matrix" data-fmt="png">PNG</button>
+          <button type="button" data-export="matrix" data-fmt="pdf">PDF</button>
+          <button type="button" data-export="matrix" data-fmt="svg">SVG</button></div>
+        <div class="chart" id="c_matrix"></div>
+        <div class="notes" data-notes="matrix"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="vendor/plotly-cartesian-2.35.2.min.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,477 @@
+// Wasserkraft: Produktionsszenarien, Minderproduktion und Zielpfad Mantelerlass (DE / FR)
+// Static app: data.csv + plotly.js. Texts live in i18n.js.
+(function () {
+  'use strict';
+  var START = 2025, END = 2050, X0 = 2000, SPEED = 4;   // SPEED = years per second while playing
+  var EXPORT_W = 1920, EXPORT_H = 1080, EXPORT_SC = 1.4; // 16:9 export
+  var PROJ = Object.keys(PROJ_LABELS.de), SZ = Object.keys(SZ_LABELS.de);
+  var YEARS = []; for (var y = START; y <= END; y++) YEARS.push(y);
+  var COL = { hist: '#000000', proj: '#2C7FB8', projLight: '#9ECAE1', corr: '#08306B', target: '#E4572E',
+              loss: '#6A51A3', short: 'rgba(178,24,43,0.32)', shortS: '#B2182B', surplusS: '#1A9850', base: '#9CA3AF' };
+  var FONT = 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif';
+
+  var S = { lang: 'de', proj: 'Zero_Basis_KKW60', sz: SZ[0], szRel: true, tab: 'time',
+            t: START, year: START, playing: false, last: null, busy: false, pending: false };
+  var RAW = {}, HIST = [], TARGET = [], IST, D = null, timeIdx = null;
+
+  // ---------------------------------------------------------------- helpers
+  function tr(key, a) {
+    var s = TR[S.lang][key] || key;
+    if (a) Object.keys(a).forEach(function (k) { s = s.split('{' + k + '}').join(a[k]); });
+    return s;
+  }
+  function fmt(x, d) { var s = x.toFixed(d === undefined ? 2 : d); return S.lang === 'fr' ? s.replace('.', ',') : s; }
+  function fsign(x, d) { return (x >= 0 ? '+' : '-') + fmt(Math.abs(x), d); }
+  function plab(id) { return PROJ_LABELS[S.lang][id]; }
+  function slab(id) { return SZ_LABELS[S.lang][id]; }
+  function sep() { return S.lang === 'fr' ? ', ' : ".'"; }
+  function interpS(s, x) {   // s: [{x,y}] sorted; constant outside
+    if (x <= s[0].x) return s[0].y;
+    for (var i = 1; i < s.length; i++) if (s[i].x >= x) {
+      var f = (x - s[i - 1].x) / (s[i].x - s[i - 1].x); return s[i - 1].y + f * (s[i].y - s[i - 1].y);
+    }
+    return s[s.length - 1].y;
+  }
+  function interpXY(xs, ys, x) { var s = xs.map(function (v, i) { return { x: v, y: ys[i] }; }); return interpS(s, x); }
+  function wrap(s, w) {
+    var out = [], line = '';
+    s.split(' ').forEach(function (word) {
+      if ((line + ' ' + word).trim().length > w && line) { out.push(line); line = word; } else line = (line + ' ' + word).trim();
+    });
+    if (line) out.push(line); return out.join('<br>');
+  }
+  var TPATH = null;
+  function targetAt(x) { return interpS(TPATH, x); }
+
+  // ---------------------------------------------------------------- data
+  function parseCSV(text) {
+    text.trim().split(/\r?\n/).slice(1).forEach(function (line) {
+      var c = line.split(',').map(function (v) { return v.replace(/^"|"$/g, ''); });
+      var yr = +c[0], ind = c[1], val = c[2];
+      if (!ind || val === '' || val === 'NA' || isNaN(+val)) return;
+      (RAW[ind] = RAW[ind] || []).push({ x: yr, y: +val });
+    });
+    Object.keys(RAW).forEach(function (k) { RAW[k].sort(function (a, b) { return a.x - b.x; }); });
+    HIST = RAW.Produktion_bereinigt_00_bis17_est.filter(function (p) { return p.x <= START; });
+    IST = HIST[HIST.length - 1].y;
+    TARGET = RAW.Obiettivi_Mantelerlass.filter(function (p) { return p.x <= END; });
+    TPATH = [{ x: START, y: IST }].concat(TARGET);
+  }
+
+  // Scenario anchored on 2025 production; Sz losses (cumulative GWh) -> TWh
+  function compute(proj, sz, szRel) {
+    var p = RAW[proj], s = RAW[sz], p0 = interpS(p, START), s0 = szRel ? interpS(s, START) : 0;
+    var d = { Jahr: [], proj: [], loss: [], corr: [], target: [], gap: [] };
+    YEARS.forEach(function (y) {
+      var lvl = IST + (interpS(p, y) - p0), loss = (interpS(s, y) - s0) / 1000, c = lvl - loss, tg = targetAt(y);
+      d.Jahr.push(y); d.proj.push(lvl); d.loss.push(loss); d.corr.push(c); d.target.push(tg); d.gap.push(c - tg);
+    });
+    return d;
+  }
+  function row(d, y) { var i = y - START; return { proj: d.proj[i], loss: d.loss[i], corr: d.corr[i], target: d.target[i], gap: d.gap[i] }; }
+
+  function onTarget(d, y) {
+    var nxt = TARGET.filter(function (p) { return p.x > y; }), r = row(d, y), o = {};
+    var py = tr('per_year');
+    if (nxt.length) {
+      var T = nxt[0].x, tv = nxt[0].y, rT = row(d, T), n = T - y;
+      var net = (tv - r.corr) / n, add = (rT.loss - r.loss) / n, scen = (rT.proj - r.proj) / n;
+      o.t = tr('req_title', { T: T }); o.v = fmt(net + add, 3) + ' ' + py;
+      o.s = tr('req_sub', { net: fmt(net, 3), loss: fmt(add, 3), scen: fmt(scen, 3) + ' ' + py });
+      o.bad = (net + add) > scen;
+    } else {
+      var Tl = TARGET[TARGET.length - 1].x;
+      o.t = tr('req_done', { T: Tl }); o.v = fsign(r.gap) + ' TWh'; o.s = tr('req_done_sub', { T: Tl }); o.bad = r.gap < 0;
+    }
+    var parts = [];
+    for (var i = 0; i < TPATH.length - 1; i++) {
+      var a = TPATH[i], b = TPATH[i + 1], m = (b.y - a.y) / (b.x - a.x);
+      var txt = a.x + '–' + b.x + ': ' + fmt(m, 3) + ' ' + py, cur = y >= a.x && y < b.x;
+      if (cur) o.slope = fmt(m, 3) + ' ' + py;
+      parts.push(cur ? '<b>' + txt + '</b>' : txt);
+    }
+    if (!o.slope) o.slope = '–';
+    o.slopeSub = parts.join(' · ');
+    return o;
+  }
+
+  // ---------------------------------------------------------------- time chart
+  function gapPath(d, t) {
+    var xs = [];
+    for (var x = START; x < t; x += 0.1) xs.push(x);
+    xs.push(t);
+    var lo = xs.map(function (x) { return interpXY(d.Jahr, d.corr, x); });
+    var hi = xs.map(function (x, i) { return Math.max(lo[i], interpXY(d.Jahr, d.target, x)); });
+    var pts = [];
+    xs.forEach(function (x, i) { pts.push(x.toFixed(3) + ',' + lo[i].toFixed(4)); });
+    for (var j = xs.length - 1; j >= 0; j--) pts.push(xs[j].toFixed(3) + ',' + hi[j].toFixed(4));
+    return 'M' + pts.join('L') + 'Z';
+  }
+  function animSeries(d) {
+    return {
+      p1_proj: { y: d.proj, text: d.proj.map(function () { return ''; }) },
+      p2_proj: { y: d.proj, text: d.proj.map(function () { return ''; }) },
+      p2_corr: { y: d.corr, text: d.loss.map(function (l) { return tr('minder') + ': ' + fsign(-l) + ' TWh'; }) },
+      p3_corr: { y: d.corr, text: d.gap.map(function (g) { return tr('gap') + ': ' + fsign(g) + ' TWh'; }) }
+    };
+  }
+  function cut(xs, ys, txt, t) {
+    var ox = [], oy = [], ot = [];
+    for (var i = 0; i < xs.length && xs[i] <= t + 1e-9; i++) { ox.push(xs[i]); oy.push(ys[i]); ot.push(txt[i]); }
+    if (ox.length && ox[ox.length - 1] < t - 1e-9) { ox.push(t); oy.push(interpXY(xs, ys, t)); ot.push(''); }
+    return [ox, oy, ot];
+  }
+
+  // W,H in px; sc = scale for fonts/lines; ex = {title, footer} for exports
+  function buildTime(W, H, sc, t, ex) {
+    var d = D, ser = animSeries(d);
+    var fs = 12 * sc, lw = function (w) { return w * sc; };
+    var titleH = ex ? 62 * sc : 0, footH = ex ? (ex.footer.split('<br>').length * 17 * sc + 14 * sc) : 0;
+    var mt = 30 * sc + titleH, mb = 52 * sc + footH, ml = 60 * sc, mr = 20 * sc;
+    var P = H - mt - mb, gapPx = 84 * sc, ph = (P - 2 * gapPx) / 3;
+    var dom = [0, 1, 2].map(function (i) { var top = P - i * (ph + gapPx); return [(top - ph) / P, top / P]; });
+    var AX = ['y', 'y2', 'y3'], XA = ['x', 'x2', 'x3'], LG = ['legend', 'legend2', 'legend3'];
+
+    var all = HIST.map(function (p) { return p.y; }).concat(d.proj, d.corr, d.target, TARGET.map(function (p) { return p.y; }));
+    var rng = [Math.floor((Math.min.apply(null, all) - 0.3) * 2) / 2, Math.ceil((Math.max.apply(null, all) + 0.3) * 2) / 2];
+    var hx = HIST.map(function (p) { return p.x; }), hy = HIST.map(function (p) { return p.y; });
+    var hv = function (extra) { return '%{y:.2f} TWh' + (extra ? '<br>%{text}' : '') + '<extra>%{fullData.name}</extra>'; };
+
+    var data = [], idx = {};
+    function line(pi, x, y, name, color, w, o) {
+      o = o || {};
+      var tr0 = { type: 'scatter', mode: 'lines', x: x, y: y, name: name, xaxis: XA[pi], yaxis: AX[pi], legend: LG[pi],
+                  line: { color: color, width: lw(w) }, legendgroup: pi + name };
+      if (o.text) tr0.text = o.text;
+      if (o.hover === false) tr0.hoverinfo = 'skip'; else tr0.hovertemplate = hv(!!o.extra);
+      if (o.meta) idx[o.meta] = data.length;
+      data.push(tr0);
+    }
+    function dots(pi) {
+      data.push({ type: 'scatter', mode: 'markers', x: TARGET.map(function (p) { return p.x; }), y: TARGET.map(function (p) { return p.y; }),
+                  name: tr('tdot'), xaxis: XA[pi], yaxis: AX[pi], legend: LG[pi], legendgroup: pi + 't',
+                  marker: { color: COL.target, size: 11 * sc, line: { color: '#fff', width: 1.5 * sc } }, hovertemplate: hv(false) });
+    }
+    var c = {}; Object.keys(ser).forEach(function (k) { c[k] = cut(d.Jahr, ser[k].y, ser[k].text, t); });
+    // Panel 1
+    line(0, hx, hy, tr('hist'), COL.hist, 2);
+    line(0, c.p1_proj[0], c.p1_proj[1], tr('proj1', { study: STUDY[S.lang], name: plab(S.proj) }), COL.proj, 2.6, { meta: 'p1_proj', text: c.p1_proj[2] });
+    dots(0);
+    // Panel 2
+    line(1, hx, hy, tr('hist'), COL.hist, 2, { hover: false });
+    line(1, c.p2_proj[0], c.p2_proj[1], tr('proj2'), COL.projLight, 2.2, { meta: 'p2_proj', text: c.p2_proj[2] });
+    line(1, c.p2_corr[0], c.p2_corr[1], tr('corr'), COL.corr, 3, { meta: 'p2_corr', text: c.p2_corr[2], extra: true });
+    // Panel 3
+    line(2, hx, hy, tr('hist'), COL.hist, 2, { hover: false });
+    var tx = []; for (var x = START; x <= END + 1e-9; x += 0.5) tx.push(x);
+    line(2, tx, tx.map(targetAt), tr('tline'), COL.target, 2.4);
+    line(2, c.p3_corr[0], c.p3_corr[1], tr('corr'), COL.corr, 3, { meta: 'p3_corr', text: c.p3_corr[2], extra: true });
+    dots(2);
+    data.push({ type: 'scatter', mode: 'lines', x: [X0 - 9, X0 - 8, X0 - 8], y: [rng[0], rng[0], rng[0] + 0.1], fill: 'toself',
+                fillcolor: COL.short, line: { width: 0, color: COL.short }, name: tr('short'), xaxis: 'x3', yaxis: 'y3',
+                legend: 'legend3', hoverinfo: 'skip', legendgroup: 'gap' });
+
+    var titles = [tr('p1', { study: STUDY[S.lang] }), tr('p2', { sz: slab(S.sz) }), tr('p3')];
+    var lay = {
+      width: W, height: H, font: { family: FONT, size: fs, color: '#1f2937' }, separators: sep(),
+      hovermode: 'x unified', plot_bgcolor: '#fff', paper_bgcolor: '#fff',
+      margin: { l: ml, r: mr, t: mt, b: mb }, showlegend: true,
+      shapes: [
+        { type: 'line', xref: 'x', yref: 'paper', x0: t, x1: t, y0: 0, y1: 1, line: { color: '#222', width: lw(1.8) } },
+        { type: 'path', xref: 'x3', yref: 'y3', path: gapPath(d, t), layer: 'below', fillcolor: COL.short, line: { width: 0 } }
+      ],
+      annotations: [
+        { x: t, xref: 'x', y: 1, yref: 'paper', yanchor: 'top', text: '<b>' + Math.floor(t + 1e-6) + '</b>', showarrow: false,
+          bgcolor: '#222', font: { color: '#fff', size: 13 * sc }, borderpad: 3 * sc }
+      ]
+    };
+    for (var i = 0; i < 3; i++) {
+      var xn = i ? 'xaxis' + (i + 1) : 'xaxis', yn = i ? 'yaxis' + (i + 1) : 'yaxis';
+      lay[xn] = { domain: [0, 1], anchor: AX[i], range: [X0 - 0.5, END + 0.5], tickvals: [2000, 2005, 2010, 2015, 2020, 2025, 2030, 2035, 2040, 2045, 2050],
+                  ticks: 'outside', ticklen: 5 * sc, showgrid: false, showline: true, linecolor: '#444', zeroline: false, fixedrange: true };
+      if (i) lay[xn].matches = 'x';
+      lay[yn] = { domain: dom[i], anchor: XA[i], range: rng, title: { text: '<b>TWh</b>', standoff: 6 * sc }, dtick: 1,
+                  gridcolor: '#E5E5E5', zeroline: false, showline: true, linecolor: '#444', ticks: 'outside', fixedrange: true };
+      lay[LG[i]] = { orientation: 'h', x: 0, xanchor: 'left', y: (dom[i][0] * P - 24 * sc) / P, yanchor: 'top', yref: 'paper',
+                     font: { size: 11.5 * sc }, bgcolor: 'rgba(255,255,255,0)', traceorder: 'normal' };
+      lay.annotations.push({ text: '<b>' + titles[i] + '</b>', x: 0, xref: 'paper', xanchor: 'left', y: (dom[i][1] * P + 5 * sc) / P,
+                             yref: 'paper', yanchor: 'bottom', showarrow: false, font: { size: 13 * sc } });
+    }
+    addExportFrame(lay, ex, sc, mt, mb, P);
+    return { data: data, layout: lay, idx: idx };
+  }
+
+  function addExportFrame(lay, ex, sc, mt, mb, P) {
+    if (!ex) return;
+    var P2 = lay.height - mt - mb;
+    lay.annotations = (lay.annotations || []).concat([{ text: '<b>' + ex.title + '</b>', xref: 'paper', yref: 'paper', x: 0,
+      xanchor: 'left', y: 1 + (mt - 14 * sc) / P2, yanchor: 'top', showarrow: false, align: 'left', font: { size: 19 * sc } },
+      { text: ex.footer, xref: 'paper', yref: 'paper', x: 0, y: 0, xanchor: 'left',
+      yanchor: 'top', yshift: -(mb - ex.footer.split('<br>').length * 17 * sc - 10 * sc), showarrow: false, align: 'left',
+      font: { size: 12.5 * sc, color: '#333' } }]);
+  }
+
+  // ---------------------------------------------------------------- bridge (kumuliert)
+  function buildBridge(W, H, sc, y, ex) {
+    var r = row(D, y), start = IST, g = r.proj - start, loss = -r.loss;
+    var labs = [tr('b_start'), tr('proj1', { study: STUDY[S.lang], name: plab(S.proj) }), slab(S.sz), tr('b_corr', { yr: y }), tr('b_target', { yr: y })];
+    var lo = Math.floor(Math.min(start, r.corr, r.target, start + g) - 1.5);
+    var top = [start, start + g, start + g + loss, r.corr, r.target], bot = [lo, start, start + g, lo, lo];
+    var base = top.map(function (v, i) { return Math.min(v, bot[i]); }), hgt = top.map(function (v, i) { return Math.abs(v - bot[i]); });
+    var val = [fmt(start), fsign(g), fsign(loss), fmt(r.corr), fmt(r.target)];
+    var gc = r.gap < 0 ? COL.shortS : COL.surplusS;
+    var titleH = ex ? 62 * sc : 0, footH = ex ? (ex.footer.split('<br>').length * 17 * sc + 14 * sc) : 0;
+    var mt = 44 * sc + titleH, mb = 70 * sc + footH;
+    var ann = val.map(function (v, i) { return { x: i + 1, y: Math.max(top[i], bot[i]), text: '<b>' + v + '</b>', showarrow: false, yanchor: 'bottom', yshift: 2 * sc }; });
+    ann.push({ x: 4.5, y: r.target, ax: 4.5, ay: r.corr, xref: 'x', yref: 'y', axref: 'x', ayref: 'y', text: '', showarrow: true,
+               arrowhead: 2, arrowside: 'end+start', arrowcolor: gc, arrowwidth: 2 * sc });
+    ann.push({ x: 4.5, y: (r.corr + r.target) / 2, text: '<b>' + fsign(r.gap) + ' TWh</b>', showarrow: false, bgcolor: '#fff',
+               bordercolor: gc, font: { color: gc, size: 14 * sc } });
+    ann.push({ text: '<b>' + tr('b_title', { yr: y }) + '</b>', x: 0, xref: 'paper', xanchor: 'left', y: 1, yref: 'paper',
+               yanchor: 'bottom', yshift: 14 * sc, showarrow: false, font: { size: 14 * sc } });
+    var shp = [0, 1, 2].map(function (i) { return { type: 'line', x0: i + 1.35, x1: i + 1.65, y0: top[i], y1: top[i], line: { color: '#888', width: sc } }; });
+    shp.push({ type: 'line', x0: 4.35, x1: 4.65, y0: r.corr, y1: r.corr, line: { color: '#888', width: sc } });
+    var lay = { width: W, height: H, font: { family: FONT, size: 12 * sc }, separators: sep(), showlegend: false,
+                xaxis: { tickvals: [1, 2, 3, 4, 5], ticktext: labs.map(function (l) { return wrap(l, 22); }), tickangle: 0, fixedrange: true, showgrid: false },
+                yaxis: { title: { text: '<b>TWh</b>' }, range: [lo, Math.max.apply(null, top) + 0.7], fixedrange: true, gridcolor: '#E5E5E5', zeroline: false },
+                annotations: ann, shapes: shp, margin: { t: mt, l: 64 * sc, r: 20 * sc, b: mb }, plot_bgcolor: '#fff', paper_bgcolor: '#fff' };
+    addExportFrame(lay, ex, sc, mt, mb);
+    var data = [{ type: 'bar', x: [1, 2, 3, 4, 5], y: hgt, base: base, width: 0.7,
+                  marker: { color: [COL.base, COL.proj, COL.loss, COL.corr, COL.target] },
+                  customdata: labs, text: val.map(function (v) { return v + ' TWh'; }), textposition: 'none',
+                  hovertemplate: '%{customdata}: %{text}<extra></extra>' }];
+    return { data: data, layout: lay };
+  }
+
+  // ---------------------------------------------------------------- matrix
+  function buildMatrix(W, H, sc, y, ex) {
+    var rows = PROJ.slice().reverse();
+    var z = rows.map(function (pr) { return SZ.map(function (sz) { return row(compute(pr, sz, S.szRel), y).gap; }); });
+    var ylab = rows.map(plab), xlab = SZ.map(function (s) { return wrap(slab(s), 24); });
+    var lim = Math.max(0.5, Math.max.apply(null, z.map(function (r) { return Math.max.apply(null, r.map(Math.abs)); })));
+    var ann = [];
+    z.forEach(function (r, i) { r.forEach(function (v, j) {
+      ann.push({ x: xlab[j], y: ylab[i], text: fsign(v), showarrow: false, font: { color: Math.abs(v) > 0.55 * lim ? '#fff' : '#222', size: 13 * sc } });
+    }); });
+    var hov = z.map(function (r, i) { return r.map(function (v, j) { return ylab[i] + ' · ' + slab(SZ[j]) + '<br>' + fsign(v) + ' TWh'; }); });
+    var si = rows.indexOf(S.proj), sj = SZ.indexOf(S.sz);
+    var titleH = ex ? 62 * sc : 0, footH = ex ? (ex.footer.split('<br>').length * 17 * sc + 14 * sc) : 0;
+    var mt = 110 * sc + titleH, mb = 16 * sc + footH;
+    ann.push({ text: '<b>' + tr('m_title', { yr: y }) + '</b>', x: 0, xref: 'paper', xanchor: 'left', y: 1, yref: 'paper',
+               yanchor: 'bottom', yshift: 80 * sc, showarrow: false, font: { size: 14 * sc } });
+    var lay = { width: W, height: H, font: { family: FONT, size: 12 * sc }, separators: sep(),
+                xaxis: { fixedrange: true, side: 'top', tickangle: 0 }, yaxis: { fixedrange: true },
+                annotations: ann, margin: { t: mt, l: 150 * sc, r: 20 * sc, b: mb },
+                shapes: [{ type: 'rect', xref: 'x', yref: 'y', x0: sj - 0.5, x1: sj + 0.5, y0: si - 0.5, y1: si + 0.5, line: { color: '#000', width: 3 * sc } }],
+                plot_bgcolor: '#fff', paper_bgcolor: '#fff' };
+    addExportFrame(lay, ex, sc, mt, mb);
+    var data = [{ type: 'heatmap', x: xlab, y: ylab, z: z, zmid: 0, zmin: -lim, zmax: lim, text: hov, xgap: 2, ygap: 2,
+                  hovertemplate: '%{text}<extra></extra>',
+                  colorscale: [[0, COL.shortS], [0.5, '#F7F7F7'], [1, COL.surplusS]],
+                  colorbar: { title: { text: 'TWh' }, thickness: 14 * sc } }];
+    return { data: data, layout: lay };
+  }
+
+  // ---------------------------------------------------------------- rendering
+  var CFG = { displaylogo: false, responsive: false,
+              modeBarButtonsToRemove: ['lasso2d', 'select2d', 'autoScale2d', 'toImage', 'zoom2d', 'pan2d', 'zoomIn2d', 'zoomOut2d', 'resetScale2d'] };
+  function el(id) { return document.getElementById(id); }
+  function size(div) { return [div.clientWidth, div.clientHeight]; }
+  function visible(div) { return div.offsetParent !== null && div.clientWidth > 0; }
+
+  function renderTime() {
+    var div = el('c_time'); if (!visible(div)) return;
+    var wh = size(div), f = buildTime(wh[0], wh[1], 1, S.t);
+    timeIdx = f.idx;
+    return Plotly.react(div, f.data, f.layout, CFG);
+  }
+  function renderBridge() {
+    var div = el('c_bridge'); if (!visible(div)) return;
+    var wh = size(div), f = buildBridge(wh[0], wh[1], 1, S.year);
+    return Plotly.react(div, f.data, f.layout, CFG);
+  }
+  function renderMatrix() {
+    var div = el('c_matrix'); if (!visible(div)) return;
+    var wh = size(div), f = buildMatrix(wh[0], wh[1], 1, S.year);
+    return Plotly.react(div, f.data, f.layout, CFG);
+  }
+  function renderActive() { ({ time: renderTime, bridge: renderBridge, matrix: renderMatrix })[S.tab](); }
+
+  // fast path for the animation: only the cut traces, gap area and cursor move
+  function drawTime(t) {
+    var g = el('c_time');
+    if (!timeIdx || !g.data || S.tab !== 'time') return Promise.resolve();
+    if (S.busy) { S.pending = true; return Promise.resolve(); }
+    S.busy = true;
+    var ser = animSeries(D), X = [], Y = [], T = [], I = [];
+    Object.keys(timeIdx).forEach(function (k) {
+      var c = cut(D.Jahr, ser[k].y, ser[k].text, t); X.push(c[0]); Y.push(c[1]); T.push(c[2]); I.push(timeIdx[k]);
+    });
+    var lay = { 'shapes[0].x0': t, 'shapes[0].x1': t, 'annotations[0].x': t,
+                'annotations[0].text': '<b>' + Math.floor(t + 1e-6) + '</b>', 'shapes[1].path': gapPath(D, t) };
+    return Plotly.update(g, { x: X, y: Y, text: T }, lay, I).then(function () {
+      S.busy = false; if (S.pending) { S.pending = false; return drawTime(S.t); }
+    }, function () { S.busy = false; });
+  }
+
+  function setYear(t) {
+    S.t = Math.max(START, Math.min(END, t));
+    var y = Math.floor(S.t + 1e-6);
+    el('yr_label').textContent = y;
+    var r = el('yr_range'); if (document.activeElement !== r) r.value = S.t;
+    drawTime(S.t);
+    if (y !== S.year) {
+      S.year = y; updateBoxes();
+      if (S.tab === 'bridge') renderBridge();
+      if (S.tab === 'matrix') renderMatrix();
+    }
+  }
+
+  // ---------------------------------------------------------------- boxes
+  function setText(id, v, html) { var e = el(id); if (html) e.innerHTML = v; else e.textContent = v; }
+  function updateBoxes() {
+    var r = row(D, S.year), k = onTarget(D, S.year);
+    setText('vb_proj_t', tr('vb_proj')); setText('vb_proj_v', fmt(r.proj) + ' TWh');
+    setText('vb_loss_t', tr('vb_loss')); setText('vb_loss_v', fsign(-r.loss) + ' TWh');
+    setText('vb_gap_t', tr('vb_gap', { yr: S.year })); setText('vb_gap_v', fsign(r.gap) + ' TWh');
+    el('vb_gap').style.background = r.gap < 0 ? COL.shortS : COL.surplusS;
+    setText('kp_req_t', k.t); setText('kp_req_v', k.v); setText('kp_req_s', k.s, true);
+    el('kp_req').style.background = k.bad ? '#7F1D1D' : '#14532D';
+    setText('kp_slope_t', tr('slope_title')); setText('kp_slope_v', k.slope); setText('kp_slope_s', k.slopeSub, true);
+  }
+
+  // ---------------------------------------------------------------- texts
+  function applyLang() {
+    document.documentElement.lang = S.lang;
+    el('app_title').textContent = tr('title');
+    document.querySelectorAll('[data-i18n]').forEach(function (n) { n.textContent = tr(n.dataset.i18n); });
+    fillSelect('proj', PROJ, plab, S.proj); fillSelect('sz', SZ, slab, S.sz);
+    el('play_btn').setAttribute('aria-label', tr(S.playing ? 'pause' : 'play'));
+    el('play_btn').title = tr(S.playing ? 'pause' : 'play');
+    document.querySelectorAll('[data-notes]').forEach(function (n) {
+      var tab = n.dataset.notes;
+      n.innerHTML = '<div class="nh">' + tr('notes') + '</div>' + NOTES[S.lang][tab].map(function (s) {
+        return '<details><summary>' + s.title + '</summary><div class="nb">' + s.body + '</div></details>';
+      }).join('');
+    });
+    updateAbout();
+  }
+  function fillSelect(id, keys, lab, sel) {
+    el(id).innerHTML = keys.map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + lab(k) + '</option>'; }).join('');
+  }
+  function updateAbout() {
+    var fam = S.proj.replace(/_KKW\d+$/, ''), kkw = (S.proj.match(/KKW\d+$/) || [''])[0];
+    var T = SCEN_TEXT[S.lang], parts = [T[fam], T[kkw]].filter(Boolean).map(function (s) { return '<p>' + s + '</p>'; });
+    var szt = (SZ_TEXT[S.lang] || {})[S.sz];
+    if (szt) parts.push('<p>' + szt + '</p>');
+    parts.push('<p class="src">' + tr('about_src') + ' <a href="https://pubdb.bfe.admin.ch/de/publication/download/10320" target="_blank" rel="noopener">pubdb.bfe.admin.ch</a></p>');
+    el('about_text').innerHTML = parts.join('');
+  }
+
+  // ---------------------------------------------------------------- export (16:9)
+  function exportMeta(kind) {
+    var base = plab(S.proj) + ' · ' + slab(S.sz) + ' · ' + tr('target_name');
+    var title = tr('title') + (kind === 'time' ? ' – ' + S.year : '') +
+                '<br><span style="font-size:0.75em;font-weight:normal">' + base + '</span>';
+    var src = '<span style="color:#666">' + tr('src_short') + '</span>', footer = src;
+    if (kind === 'time') {
+      var k = onTarget(D, S.year), strip = function (s) { return s.replace(/<\/?b>/g, ''); };
+      footer = '<b>' + k.t + ': ' + k.v + '</b>  (' + strip(k.s) + ')<br><b>' + tr('slope_title') + ':</b> ' + strip(k.slopeSub) + '<br>' + src;
+    }
+    var name = 'wasserkraft_' + (kind === 'matrix' ? 'matrix' : S.proj + '_' + S.sz.slice(0, 3) + (kind === 'bridge' ? '_kumuliert' : '')) + '_' + S.year;
+    return { title: title, footer: footer, name: name };
+  }
+  function loadScript(src) {
+    return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  }
+  function saveUrl(url, fn) { var a = document.createElement('a'); a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove(); }
+  async function exportChart(kind, fmtx) {
+    try {
+      var m = exportMeta(kind), W = EXPORT_W, H = EXPORT_H, sc = EXPORT_SC;
+      var f = kind === 'time' ? buildTime(W, H, sc, S.t, m) : kind === 'bridge' ? buildBridge(W, H, sc, S.year, m) : buildMatrix(W, H, sc, S.year, m);
+      var fig = { data: f.data, layout: f.layout };
+      if (fmtx === 'png') return saveUrl(await Plotly.toImage(fig, { format: 'png', width: W, height: H, scale: 1 }), m.name + '.png');
+      if (fmtx === 'svg') return saveUrl(await Plotly.toImage(fig, { format: 'svg', width: W, height: H }), m.name + '.svg');
+      if (!window.jspdf) await loadScript('vendor/jspdf.umd.min.js');
+      if (!window.svg2pdf && !(window.jspdf && window.jspdf.jsPDF.API.svg)) await loadScript('vendor/svg2pdf.umd.min.js');
+      var mk = function () { return new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: [W, H] }); };
+      var doc = mk();
+      try {
+        var url = await Plotly.toImage(fig, { format: 'svg', width: W, height: H });
+        var holder = document.createElement('div'); holder.style.cssText = 'position:absolute;left:-99999px;top:0';
+        holder.innerHTML = decodeURIComponent(url.substring(url.indexOf(',') + 1));
+        document.body.appendChild(holder);
+        await doc.svg(holder.querySelector('svg'), { x: 0, y: 0, width: W, height: H });
+        holder.remove();
+      } catch (e) {
+        console.warn('vector PDF failed, raster fallback', e);
+        doc = mk(); doc.addImage(await Plotly.toImage(fig, { format: 'png', width: W, height: H, scale: 2 }), 'PNG', 0, 0, W, H);
+      }
+      doc.save(m.name + '.pdf');
+    } catch (err) { console.error(err); alert('Export failed: ' + err); }
+  }
+
+  // ---------------------------------------------------------------- player
+  function setPlayIcon() {
+    var b = el('play_btn');
+    b.querySelector('.ico-play').style.display = S.playing ? 'none' : '';
+    b.querySelector('.ico-pause').style.display = S.playing ? '' : 'none';
+    b.title = tr(S.playing ? 'pause' : 'play'); b.setAttribute('aria-label', b.title);
+  }
+  function frame(ts) {
+    if (!S.playing) return;
+    if (S.last === null) S.last = ts;
+    var dt = Math.min((ts - S.last) / 1000, 0.1); S.last = ts;
+    var t = Math.min(S.t + dt * SPEED, END);
+    setYear(t);
+    if (t >= END) { S.playing = false; setPlayIcon(); return; }
+    requestAnimationFrame(frame);
+  }
+  function play() { if (S.t >= END - 1e-6) setYear(START); S.playing = true; S.last = null; setPlayIcon(); requestAnimationFrame(frame); }
+  function pause() { S.playing = false; setPlayIcon(); }
+
+  // ---------------------------------------------------------------- wiring
+  function recompute() { D = compute(S.proj, S.sz, S.szRel); updateBoxes(); updateAbout(); renderActive(); }
+  function showTab(tab) {
+    S.tab = tab;
+    document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === tab); });
+    document.querySelectorAll('.tabpane').forEach(function (p) { p.classList.toggle('active', p.dataset.pane === tab); });
+    renderActive();
+  }
+  function init() {
+    var q = new URLSearchParams(location.search);
+    if (q.get('lang') === 'fr') S.lang = 'fr';
+    if (PROJ.indexOf(q.get('proj')) >= 0) S.proj = q.get('proj');
+    if (SZ.indexOf(q.get('sz')) >= 0) S.sz = q.get('sz');
+    if (q.get('embed') === '1') document.body.classList.add('embed');
+    var qy = +q.get('year'); if (qy >= START && qy <= END) { S.t = qy; S.year = qy; }
+    document.querySelector('input[name=lang][value=' + S.lang + ']').checked = true;
+
+    applyLang();
+    D = compute(S.proj, S.sz, S.szRel);
+    el('yr_label').textContent = S.year; el('yr_range').value = S.t;
+    updateBoxes();
+    var qt = q.get('tab'); showTab(['time', 'bridge', 'matrix'].indexOf(qt) >= 0 ? qt : 'time');
+
+    document.querySelectorAll('input[name=lang]').forEach(function (r) {
+      r.addEventListener('change', function () { S.lang = r.value; applyLang(); updateBoxes(); renderActive(); });
+    });
+    el('proj').addEventListener('change', function (e) { S.proj = e.target.value; recompute(); });
+    el('sz').addEventListener('change', function (e) { S.sz = e.target.value; recompute(); });
+    el('sz_rel').addEventListener('change', function (e) { S.szRel = e.target.checked; recompute(); });
+    el('play_btn').addEventListener('click', function () { S.playing ? pause() : play(); });
+    el('yr_range').addEventListener('input', function (e) { pause(); setYear(parseFloat(e.target.value)); });
+    document.querySelectorAll('.tabs button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
+    document.querySelectorAll('[data-export]').forEach(function (b) {
+      b.addEventListener('click', function () { exportChart(b.dataset.export, b.dataset.fmt); });
+    });
+    // keep every chart at full width: re-render when its box changes size
+    var timer = null;
+    new ResizeObserver(function () { clearTimeout(timer); timer = setTimeout(renderActive, 80); })
+      .observe(document.querySelector('.card'));
+    window.APP = { S: S, setYear: setYear, play: play, pause: pause, exportChart: exportChart, showTab: showTab };
+  }
+
+  fetch('data.csv').then(function (r) { return r.text(); }).then(function (t) { parseCSV(t); init(); })
+    .catch(function (e) { document.body.insertAdjacentHTML('afterbegin', '<p style="color:red;padding:1rem">Daten konnten nicht geladen werden: ' + e + '</p>'); });
+})();
