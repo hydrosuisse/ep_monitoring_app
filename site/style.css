@@ -39,11 +39,11 @@ select{width:100%;padding:.45rem .5rem;border:1px solid #cbd5e1;border-radius:.4
 .ticks{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);padding:0 .3rem}
 
 .boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
-.boxes.two{grid-template-columns:repeat(2,1fr);margin-top:.75rem}
-.boxes.two.top{margin:.25rem 0 .75rem}
+.boxes.two{grid-template-columns:repeat(2,1fr)}
 .kbox{color:#fff;border-radius:.55rem;padding:.9rem 1.15rem;transition:background-color .2s}
-#vb_proj{background:var(--blue)} #vb_loss{background:var(--purple)} #vb_gap{background:var(--red)}
-#kp_slope{background:#374151}
+#vb_proj{background:var(--blue)} #vb_loss{background:var(--navy)} #vb_gap{background:var(--red)}
+/* Nötiger Zubau = Farbe der Fläche „Lücke zum Zielpfad“; Steigung = Farbe „Zielwert Mantelerlass“ */
+#kp_req{background:#E6B5BB;color:#4a0a12} #kp_slope{background:#E4572E}
 .kbox-title{font-size:.92rem;opacity:.95}
 .kbox-value{font-size:1.7rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25}
 .kbox-sub{font-size:.82rem;opacity:.92;margin-top:.2rem}
@@ -56,7 +56,8 @@ select{width:100%;padding:.45rem .5rem;border:1px solid #cbd5e1;border-radius:.4
 .dl{display:flex;justify-content:flex-end;align-items:center;gap:.3rem;font-size:.8rem;color:var(--muted);margin-bottom:.3rem}
 .dl button{border:1px solid #cbd5e1;background:#fff;border-radius:.3rem;padding:.2rem .55rem;font-size:.8rem;cursor:pointer}
 .dl button:hover{background:#f1f5f9}
-.chart{width:100%;aspect-ratio:16/9}
+.chart{width:100%;aspect-ratio:16/9;min-height:0;overflow:hidden}
+#c_time{aspect-ratio:auto}
 
 .notes{margin-top:1rem;border:1px solid var(--line);border-radius:.5rem}
 .notes>.nh{padding:.6rem .9rem;font-weight:600;border-bottom:1px solid var(--line);background:#fafafa;border-radius:.5rem .5rem 0 0}

@@ -12,7 +12,7 @@
 
   var S = { lang: 'de', proj: 'Zero_Basis_KKW60', sz: SZ[0], szRel: true, tab: 'time',
             t: START, year: START, playing: false, last: null, busy: false, pending: false };
-  var RAW = {}, HIST = [], TARGET = [], IST, D = null, timeIdx = null;
+  var RAW = {}, HIST = [], TARGET = [], IST, D = null, timeIdx = null, timeGeom = null;
 
   // ---------------------------------------------------------------- helpers
   function tr(key, a) {
@@ -22,6 +22,21 @@
   }
   function fmt(x, d) { var s = x.toFixed(d === undefined ? 2 : d); return S.lang === 'fr' ? s.replace('.', ',') : s; }
   function fsign(x, d) { return (x >= 0 ? '+' : '-') + fmt(Math.abs(x), d); }
+  function gwh(twh) {   // TWh -> "1'234 GWh" (DE) / "1 234 GWh" (FR)
+    var v = Math.round(twh * 1000), a = Math.abs(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, S.lang === 'fr' ? '\u202f' : "'");
+    return (v < 0 ? '-' : '') + a + ' GWh';
+  }
+  var _cv = document.createElement('canvas').getContext('2d');
+  function textW(txt, px) { _cv.font = px + 'px ' + FONT; return _cv.measureText(txt).width; }
+  function wrapPx(txt, px, maxW, bold) {   // wrap text to a pixel width -> lines
+    var lines = [], cur = '';
+    txt.split(' ').forEach(function (w) {
+      var t = cur ? cur + ' ' + w : w;
+      if (cur && textW(t, px) * (bold ? 1.07 : 1) > maxW) { lines.push(cur); cur = w; } else cur = t;
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
   function plab(id) { return PROJ_LABELS[S.lang][id]; }
   function slab(id) { return SZ_LABELS[S.lang][id]; }
   function sep() { return S.lang === 'fr' ? ', ' : ".'"; }
@@ -72,22 +87,20 @@
 
   function onTarget(d, y) {
     var nxt = TARGET.filter(function (p) { return p.x > y; }), r = row(d, y), o = {};
-    var py = tr('per_year');
     if (nxt.length) {
       var T = nxt[0].x, tv = nxt[0].y, rT = row(d, T), n = T - y;
       var net = (tv - r.corr) / n, add = (rT.loss - r.loss) / n, scen = (rT.proj - r.proj) / n;
-      o.t = tr('req_title', { T: T }); o.v = fmt(net + add, 3) + ' ' + py;
-      o.s = tr('req_sub', { net: fmt(net, 3), loss: fmt(add, 3), scen: fmt(scen, 3) + ' ' + py });
-      o.bad = (net + add) > scen;
+      o.t = tr('req_title', { T: T }); o.v = gwh(net + add);
+      o.s = tr('req_sub', { net: gwh(net), loss: gwh(add), scen: gwh(scen) });
     } else {
       var Tl = TARGET[TARGET.length - 1].x;
-      o.t = tr('req_done', { T: Tl }); o.v = fsign(r.gap) + ' TWh'; o.s = tr('req_done_sub', { T: Tl }); o.bad = r.gap < 0;
+      o.t = tr('req_done', { T: Tl }); o.v = gwh(r.gap); o.s = tr('req_done_sub', { T: Tl });
     }
     var parts = [];
     for (var i = 0; i < TPATH.length - 1; i++) {
       var a = TPATH[i], b = TPATH[i + 1], m = (b.y - a.y) / (b.x - a.x);
-      var txt = a.x + '–' + b.x + ': ' + fmt(m, 3) + ' ' + py, cur = y >= a.x && y < b.x;
-      if (cur) o.slope = fmt(m, 3) + ' ' + py;
+      var txt = a.x + '–' + b.x + ': ' + gwh(m), cur = y >= a.x && y < b.x;
+      if (cur) o.slope = gwh(m);
       parts.push(cur ? '<b>' + txt + '</b>' : txt);
     }
     if (!o.slope) o.slope = '–';
@@ -106,6 +119,47 @@
     xs.forEach(function (x, i) { pts.push(x.toFixed(3) + ',' + lo[i].toFixed(4)); });
     for (var j = xs.length - 1; j >= 0; j--) pts.push(xs[j].toFixed(3) + ',' + hi[j].toFixed(4));
     return 'M' + pts.join('L') + 'Z';
+  }
+  function gapAt(d, x) { return interpXY(d.Jahr, d.corr, x) - interpXY(d.Jahr, d.target, x); }
+  // signed sum of the yearly differences 2025..t (= area between the lines, TWh)
+  function gapCum(d, t) {
+    var s = 0, h = 0.1, x0 = START;
+    while (x0 < t - 1e-9) { var x1 = Math.min(x0 + h, t); s += (gapAt(d, x0) + gapAt(d, x1)) / 2 * (x1 - x0); x0 = x1; }
+    return s;
+  }
+  // annotations[1] (yearly difference at the bar) and annotations[2] (cumulated, inside the red area)
+  function gapLabels(d, t, G) {
+    var sc = G.sc, y = Math.floor(t + 1e-6), g = gapAt(d, t), cum = gapCum(d, t);
+    var midT = (interpXY(d.Jahr, d.corr, t) + interpXY(d.Jahr, d.target, t)) / 2;
+    var atxt = tr('lab_year', { yr: y }) + ': ' + fsign(g) + ' TWh';
+    var right = (END + 0.5 - t) * G.pxPerYr > textW(atxt, 12 * sc) * 1.08 + 14 * sc;
+    var topT = Math.max(interpXY(d.Jahr, d.corr, t), interpXY(d.Jahr, d.target, t));
+    var annual = { x: t, xref: 'x2', y: right ? midT : topT, yref: 'y2', xanchor: right ? 'left' : 'right',
+                   yanchor: right ? 'middle' : 'bottom', xshift: (right ? 6 : -6) * sc, yshift: right ? 0 : 6 * sc,
+                   text: t > START + 1e-6 ? '<b>' + atxt + '</b>' : '',
+                   showarrow: false, font: { color: '#000', size: 12 * sc }, bgcolor: 'rgba(255,255,255,0.85)', borderpad: 2 * sc };
+    // centroid of the shortfall area
+    var sw = 0, sx = 0;
+    for (var x = START; x <= t + 1e-9; x += 0.1) { var w = Math.max(0, -gapAt(d, x)); sw += w; sx += w * x; }
+    var xc = sw > 0 ? sx / sw : t, yc = (interpXY(d.Jahr, d.corr, xc) + interpXY(d.Jahr, d.target, xc)) / 2;
+    var txt = tr('lab_cum') + ': ' + fsign(cum) + ' TWh', fs = 12.5 * sc;
+    var hPx = Math.max(0, -gapAt(d, xc)) * G.pyPerTWh, wPx = (t - START) * G.pxPerYr * 0.75;
+    var inside = hPx >= 2.2 * fs && wPx >= textW(txt, fs) + 8 * sc;
+    var cumA = { x: xc, xref: 'x2', y: yc, yref: 'y2', text: Math.abs(cum) < 0.005 ? '' : '<b>' + txt + '</b>',
+                 font: { color: inside ? '#fff' : '#000', size: fs }, bgcolor: 'rgba(0,0,0,0)' };
+    if (inside || !cumA.text) { cumA.showarrow = false; cumA.ax = 0; cumA.ay = 0; }
+    else { cumA.showarrow = true; cumA.arrowhead = 2; cumA.arrowsize = 1; cumA.arrowwidth = 1.4 * sc; cumA.arrowcolor = '#000';
+           cumA.ax = -40 * sc; cumA.ay = -48 * sc; cumA.bgcolor = 'rgba(255,255,255,0.85)'; }
+    return [annual, cumA];
+  }
+  function gapLabelKeys(d, t, G) {
+    var L = gapLabels(d, t, G), o = {};
+    L.forEach(function (a, k) {
+      var i = k + 1;
+      ['x', 'y', 'text', 'showarrow', 'ax', 'ay', 'bgcolor', 'xanchor', 'xshift', 'yanchor', 'yshift'].forEach(function (p) { if (a[p] !== undefined) o['annotations[' + i + '].' + p] = a[p]; });
+      o['annotations[' + i + '].font.color'] = a.font.color;
+    });
+    return o;
   }
   function animSeries(d) {
     return {
@@ -126,13 +180,34 @@
     var d = D, ser = animSeries(d), NP = 2;
     var lw = function (w) { return w * sc; };
     var titleH = ex ? 62 * sc : 0, footH = ex ? (ex.footer.split('<br>').length * 17 * sc + 14 * sc) : 0;
-    var mt = 30 * sc + titleH, mb = 70 * sc + footH, ml = 60 * sc, mr = 20 * sc;
-    var P = H - mt - mb, gapPx = 100 * sc, ph = (P - (NP - 1) * gapPx) / NP;
-    var dom = [0, 1].map(function (i) { var top = P - i * (ph + gapPx); return [(top - ph) / P, top / P]; });
+    var ml = 60 * sc, mr = 20 * sc;
+    var tfs = 13 * sc, tLine = 17 * sc;
+    var tl = [tr('p1', { study: STUDY[S.lang], sz: slab(S.sz) }), tr('p2')].map(function (x) { return wrapPx(x, tfs, W - mr - 10 * sc, true); });
+    var mt = tl[0].length * tLine + 14 * sc + titleH, mb = 8 * sc + footH;
     var AX = ['y', 'y2'], XA = ['x', 'x2'], LG = ['legend', 'legend2'];
+    // legend rows per panel, measured so the legend never overlaps the next panel
+    var lfs = 11.5 * sc, rowH = 20 * sc, avail = W - ml - mr;
+    var items = [
+      [tr('hist'), tr('proj1', { study: STUDY[S.lang], name: plab(S.proj) }), tr('corr'), tr('tdot')],
+      [tr('hist'), tr('tline'), tr('corr'), tr('tdot'), tr('short')]
+    ];
+    // plotly: one row if everything fits, otherwise a grid with the widest entry as column width
+    var rows = items.map(function (list) {
+      var ws = list.map(function (it) { return textW(it, lfs) + 46 * sc; });
+      var total = ws.reduce(function (a, b) { return a + b; }, 0), wmax = Math.max.apply(null, ws);
+      if (total <= avail) return 1;
+      return Math.ceil(list.length / Math.max(1, Math.floor(avail / wmax)));
+    });
+    var tickH = 26 * sc, titleGap = tl[1].length * tLine + 12 * sc, pad = 12 * sc;
+    var below = rows.map(function (n) { return tickH + n * rowH + pad; });
+    var P = H - mt - mb, ph = (P - below[0] - titleGap - below[1]) / 2;
+    var top2 = P - ph - below[0] - titleGap;
+    var dom = [[(P - ph) / P, 1], [(top2 - ph) / P, top2 / P]];
+    var G = { sc: sc, pyPerTWh: 0, pxPerYr: avail / (END - X0 + 1), ph: ph, extra: P - 2 * ph };
 
     var all = HIST.map(function (p) { return p.y; }).concat(d.proj, d.corr, d.target, TARGET.map(function (p) { return p.y; }));
     var rng = [Math.floor((Math.min.apply(null, all) - 0.3) * 2) / 2, Math.ceil((Math.max.apply(null, all) + 0.3) * 2) / 2];
+    G.pyPerTWh = ph / (rng[1] - rng[0]);
     var hx = HIST.map(function (p) { return p.x; }), hy = HIST.map(function (p) { return p.y; });
     var hv = function (extra) { return '%{y:.2f} TWh' + (extra ? '<br>%{text}' : '') + '<extra>%{fullData.name}</extra>'; };
 
@@ -167,19 +242,19 @@
                 fillcolor: COL.short, line: { width: 0, color: COL.short }, name: tr('short'), xaxis: 'x2', yaxis: 'y2',
                 legend: 'legend2', hoverinfo: 'skip', legendgroup: 'gap' });
 
-    var titles = [tr('p1', { study: STUDY[S.lang], sz: slab(S.sz) }), tr('p2')];
+    var titles = tl.map(function (l) { return l.join('<br>'); });
     var lay = {
       width: W, height: H, font: { family: FONT, size: 12 * sc, color: '#1f2937' }, separators: sep(),
       hovermode: 'x unified', plot_bgcolor: '#fff', paper_bgcolor: '#fff',
       margin: { l: ml, r: mr, t: mt, b: mb }, showlegend: true,
       shapes: [
-        { type: 'line', xref: 'x', yref: 'paper', x0: t, x1: t, y0: 0, y1: 1, line: { color: '#222', width: lw(1.8) } },
+        { type: 'line', xref: 'x', yref: 'paper', x0: t, x1: t, y0: dom[1][0], y1: 1, line: { color: '#222', width: lw(1.8) } },
         { type: 'path', xref: 'x2', yref: 'y2', path: gapPath(d, t), layer: 'below', fillcolor: COL.short, line: { width: 0 } }
       ],
       annotations: [
         { x: t, xref: 'x', y: 1, yref: 'paper', yanchor: 'top', text: '<b>' + Math.floor(t + 1e-6) + '</b>', showarrow: false,
           bgcolor: '#222', font: { color: '#fff', size: 13 * sc }, borderpad: 3 * sc }
-      ]
+      ].concat(gapLabels(d, t, G))
     };
     for (var i = 0; i < NP; i++) {
       var xn = i ? 'xaxis' + (i + 1) : 'xaxis', yn = i ? 'yaxis' + (i + 1) : 'yaxis';
@@ -188,13 +263,13 @@
       if (i) lay[xn].matches = 'x';
       lay[yn] = { domain: dom[i], anchor: XA[i], range: rng, title: { text: '<b>TWh</b>', standoff: 6 * sc }, dtick: 1,
                   gridcolor: '#E5E5E5', zeroline: false, showline: true, linecolor: '#444', ticks: 'outside', fixedrange: true };
-      lay[LG[i]] = { orientation: 'h', x: 0, xanchor: 'left', y: (dom[i][0] * P - 24 * sc) / P, yanchor: 'top', yref: 'paper',
-                     font: { size: 11.5 * sc }, bgcolor: 'rgba(255,255,255,0)', traceorder: 'normal' };
-      lay.annotations.push({ text: '<b>' + titles[i] + '</b>', x: 0, xref: 'paper', xanchor: 'left', y: (dom[i][1] * P + 5 * sc) / P,
-                             yref: 'paper', yanchor: 'bottom', showarrow: false, font: { size: 13 * sc } });
+      lay[LG[i]] = { orientation: 'h', x: 0, xanchor: 'left', xref: 'paper', y: (dom[i][0] * P - tickH) / P, yanchor: 'top', yref: 'paper',
+                     font: { size: lfs }, bgcolor: 'rgba(255,255,255,0)', traceorder: 'normal', itemclick: 'toggle' };
+      lay.annotations.push({ text: '<b>' + titles[i] + '</b>', x: 0, xref: 'paper', xanchor: 'left', align: 'left', xshift: -ml + 6 * sc, y: (dom[i][1] * P + 5 * sc) / P,
+                             yref: 'paper', yanchor: 'bottom', showarrow: false, font: { size: tfs } });
     }
     addExportFrame(lay, ex, sc, mt, mb, P);
-    return { data: data, layout: lay, idx: idx };
+    return { data: data, layout: lay, idx: idx, geom: G };
   }
 
   function addExportFrame(lay, ex, sc, mt, mb, P) {
@@ -272,13 +347,16 @@
   var CFG = { displaylogo: false, responsive: false,
               modeBarButtonsToRemove: ['lasso2d', 'select2d', 'autoScale2d', 'toImage', 'zoom2d', 'pan2d', 'zoomIn2d', 'zoomOut2d', 'resetScale2d'] };
   function el(id) { return document.getElementById(id); }
-  function size(div) { return [div.clientWidth, div.clientHeight]; }
+  function size(div) { var w = div.clientWidth; return [w, Math.round(w * 9 / 16)]; }
   function visible(div) { return div.offsetParent !== null && div.clientWidth > 0; }
 
   function renderTime() {
     var div = el('c_time'); if (!visible(div)) return;
-    var wh = size(div), f = buildTime(wh[0], wh[1], 1, S.t);
-    timeIdx = f.idx;
+    var wh = size(div), f = buildTime(wh[0], wh[1], 1, S.t), MINPH = 130;
+    // narrow screens: grow taller than 16:9 so each panel stays readable (exports stay 1920x1080)
+    if (f.geom.ph < MINPH) { wh[1] = Math.round(wh[1] + 2 * (MINPH - f.geom.ph)); f = buildTime(wh[0], wh[1], 1, S.t); }
+    div.style.height = wh[1] + 'px';
+    timeIdx = f.idx; timeGeom = f.geom;
     return Plotly.react(div, f.data, f.layout, CFG);
   }
   function renderBridge() {
@@ -305,6 +383,7 @@
     });
     var lay = { 'shapes[0].x0': t, 'shapes[0].x1': t, 'annotations[0].x': t,
                 'annotations[0].text': '<b>' + Math.floor(t + 1e-6) + '</b>', 'shapes[1].path': gapPath(D, t) };
+    if (timeGeom) Object.assign(lay, gapLabelKeys(D, t, timeGeom));
     return Plotly.update(g, { x: X, y: Y, text: T }, lay, I).then(function () {
       S.busy = false; if (S.pending) { S.pending = false; return drawTime(S.t); }
     }, function () { S.busy = false; });
@@ -332,7 +411,6 @@
     setText('vb_gap_t', tr('vb_gap', { yr: S.year })); setText('vb_gap_v', fsign(r.gap) + ' TWh');
     el('vb_gap').style.background = r.gap < 0 ? COL.shortS : COL.surplusS;
     setText('kp_req_t', k.t); setText('kp_req_v', k.v); setText('kp_req_s', k.s, true);
-    el('kp_req').style.background = k.bad ? '#7F1D1D' : '#14532D';
     setText('kp_slope_t', tr('slope_title')); setText('kp_slope_v', k.slope); setText('kp_slope_s', k.slopeSub, true);
   }
 
@@ -424,7 +502,7 @@
     requestAnimationFrame(frame);
   }
   function play() { if (S.t >= END - 1e-6) setYear(START); S.playing = true; S.last = null; setPlayIcon(); requestAnimationFrame(frame); }
-  function pause() { S.playing = false; setPlayIcon(); }
+  function pause() { var was = S.playing; S.playing = false; setPlayIcon(); if (was) setYear(Math.floor(S.t + 1e-6)); }
 
   // ---------------------------------------------------------------- wiring
   function recompute() { D = compute(S.proj, S.sz, S.szRel); updateBoxes(); updateAbout(); renderActive(); }
@@ -456,7 +534,8 @@
     el('sz').addEventListener('change', function (e) { S.sz = e.target.value; recompute(); });
     el('sz_rel').addEventListener('change', function (e) { S.szRel = e.target.checked; recompute(); });
     el('play_btn').addEventListener('click', function () { S.playing ? pause() : play(); });
-    el('yr_range').addEventListener('input', function (e) { pause(); setYear(parseFloat(e.target.value)); });
+    el('yr_range').addEventListener('input', function (e) { S.playing = false; setPlayIcon(); setYear(parseFloat(e.target.value)); });
+    el('yr_range').addEventListener('change', function (e) { setYear(Math.round(parseFloat(e.target.value))); });
     document.querySelectorAll('.tabs button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
     document.querySelectorAll('[data-export]').forEach(function (b) {
       b.addEventListener('click', function () { exportChart(b.dataset.export, b.dataset.fmt); });
