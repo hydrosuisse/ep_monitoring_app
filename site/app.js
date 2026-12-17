@@ -22,10 +22,11 @@
   }
   function fmt(x, d) { var s = x.toFixed(d === undefined ? 2 : d); return S.lang === 'fr' ? s.replace('.', ',') : s; }
   function fsign(x, d) { return (x >= 0 ? '+' : '-') + fmt(Math.abs(x), d); }
-  function gwh(twh) {   // TWh -> "1'234 GWh" (DE) / "1 234 GWh" (FR)
+  function num(twh) {   // TWh -> "1'234" (DE) / "1 234" (FR), in GWh
     var v = Math.round(twh * 1000), a = Math.abs(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, S.lang === 'fr' ? '\u202f' : "'");
-    return (v < 0 ? '-' : '') + a + ' GWh';
+    return (v < 0 ? '-' : '') + a;
   }
+  function gwh(twh) { return num(twh) + ' GWh'; }
   var _cv = document.createElement('canvas').getContext('2d');
   function textW(txt, px) { _cv.font = px + 'px ' + FONT; return _cv.measureText(txt).width; }
   function wrapPx(txt, px, maxW, bold) {   // wrap text to a pixel width -> lines
@@ -88,22 +89,26 @@
   function onTarget(d, y) {
     var nxt = TARGET.filter(function (p) { return p.x > y; }), r = row(d, y), o = {};
     if (nxt.length) {
+      // (Zielwert T - korrigierte Produktion y) / (T - y)  +  (Minderproduktion T - Minderproduktion y) / (T - y)
       var T = nxt[0].x, tv = nxt[0].y, rT = row(d, T), n = T - y;
-      var net = (tv - r.corr) / n, add = (rT.loss - r.loss) / n, scen = (rT.proj - r.proj) / n;
+      var net = Math.round((tv - r.corr) / n * 1000) / 1000, add = Math.round((rT.loss - r.loss) / n * 1000) / 1000;   // rounded to GWh so the sum adds up
       o.t = tr('req_title', { T: T }); o.v = gwh(net + add);
-      o.s = tr('req_sub', { net: gwh(net), loss: gwh(add), scen: gwh(scen) });
+      o.s = tr('req_formula', { T: T, y: y }) + '<br>' +
+            tr('req_numbers', { tv: num(tv), cv: num(r.corr), n: n, lT: num(rT.loss), ly: num(r.loss),
+                                net: num(net), add: num(add), res: gwh(net + add) });
     } else {
-      var Tl = TARGET[TARGET.length - 1].x;
-      o.t = tr('req_done', { T: Tl }); o.v = gwh(r.gap); o.s = tr('req_done_sub', { T: Tl });
+      var Tl = TARGET[TARGET.length - 1].x, tl = TARGET[TARGET.length - 1].y;
+      o.t = tr('req_done', { T: Tl }); o.v = gwh(-r.gap);
+      o.s = tr('req_done_formula', { T: Tl }) + '<br>= ' + num(tl) + ' - ' + num(r.corr) + ' = ' + gwh(-r.gap);
     }
     var parts = [];
     for (var i = 0; i < TPATH.length - 1; i++) {
       var a = TPATH[i], b = TPATH[i + 1], m = (b.y - a.y) / (b.x - a.x);
-      var txt = a.x + '–' + b.x + ': ' + gwh(m), cur = y >= a.x && y < b.x;
+      var last = i === TPATH.length - 2;
+      var txt = a.x + '–' + b.x + ': ' + gwh(m), cur = y >= a.x && (y < b.x || (last && y >= b.x));
       if (cur) o.slope = gwh(m);
       parts.push(cur ? '<b>' + txt + '</b>' : txt);
     }
-    if (!o.slope) o.slope = '–';
     o.slopeSub = parts.join(' · ');
     return o;
   }
