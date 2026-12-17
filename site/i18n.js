@@ -27,8 +27,8 @@ window.TR = {
     p1: '1 · Szenario Produktion {study}, korrigiert für Minderproduktion nach Szenario {sz}, und Zielwerte Mantelerlass',
     p2: '2 · Zielpfad ab 2025 vs. minderproduktionskorrigiertes Produktionsszenario',
     vb_proj: 'Szenario Produktion',
-    vb_loss: 'Szenario Minderproduktion',
-    vb_gap: 'Gesamtlücke 2025–{yr}',
+    vb_loss: 'Minderproduktion im Jahr {yr} ggü. Produktionsszenario',
+    vb_gap: 'Gesamtlücke im Jahr {yr}: Zielwert minus minderproduktionskorrigiertes Produktionsszenario',
     req_title: 'Nötiger Zubau pro Jahr bis {T}, um linear auf Ziel zu kommen',
     req_sub: 'netto {net} + Ausgleich weiterer Minderproduktion {loss} · Szenario sieht vor: {scen}',
     req_done: 'Zieljahr {T}: Differenz zum Zielwert',
@@ -70,8 +70,8 @@ window.TR = {
     p1: "1 · Scénario production {study}, corrigé des pertes selon le scénario {sz}, et valeurs cibles de l'acte modificateur unique",
     p2: '2 · Trajectoire cible dès 2025 vs scénario de production corrigé des pertes',
     vb_proj: 'Scénario de production',
-    vb_loss: 'Scénario perte de production',
-    vb_gap: 'Écart total 2025–{yr}',
+    vb_loss: 'Perte de production en {yr} par rapport au scénario de production',
+    vb_gap: 'Écart total en {yr} : valeur cible moins scénario de production corrigé des pertes',
     req_title: "Ajout annuel nécessaire jusqu'en {T} pour rejoindre la cible de manière linéaire",
     req_sub: 'net {net} + compensation des pertes futures {loss} · le scénario prévoit : {scen}',
     req_done: 'Année cible {T} : écart par rapport à la valeur cible',
@@ -185,7 +185,7 @@ window.NOTES = {
   de: {
     time: [
       { title: 'Lesehilfe Panel 1', body: '<p>Absolute Jahresproduktion in TWh. Schwarz: mittlere erwartete Produktion 2000–2025. Blau: das gewählte Produktionsszenario der Energieperspektiven 2050+. Dunkelblau: dasselbe Szenario minus die Minderproduktion des gewählten Restwasser-Szenarios (Sz1–Sz4); der vertikale Abstand der beiden Linien ist die Minderproduktion im jeweiligen Jahr (Tooltip). Die Punkte sind die Zielwerte des Mantelerlasses (2035 und 2050).</p>' },
-      { title: 'Lesehilfe Panel 2', body: '<p>Orange: gerade Linie von der Produktion 2025 zu den Zielwerten 2035 und 2050 (Zielpfad). Dunkelblau: minderproduktionskorrigiertes Produktionsszenario. Rote Fläche: Lücke zwischen Szenario und Zielpfad; sie wird mit dem Play-Knopf Jahr für Jahr aufgebaut. Die Box „Gesamtlücke“ zeigt die Differenz im gewählten Jahr.</p><p>Über der Grafik: der jährliche Zubau (Produktion, TWh/a), der ab dem gewählten Jahr nötig wäre, um den nächsten Zielwert linear zu erreichen, inklusive Ausgleich der noch folgenden Minderproduktion; daneben die Steigung des Zielpfads.</p>' }
+      { title: 'Lesehilfe Panel 2', body: '<p>Orange: gerade Linie von der Produktion 2025 zu den Zielwerten 2035 und 2050 (Zielpfad). Dunkelblau: minderproduktionskorrigiertes Produktionsszenario. Rote Fläche: Lücke zwischen Szenario und Zielpfad; sie wird mit dem Play-Knopf Jahr für Jahr aufgebaut. Die Box „Gesamtlücke“ zeigt im gewählten Jahr Zielpfad minus korrigiertes Szenario (positiv = Lücke).</p><p>Über der Grafik: der jährliche Zubau (Produktion, TWh/a), der ab dem gewählten Jahr nötig wäre, um den nächsten Zielwert linear zu erreichen, inklusive Ausgleich der noch folgenden Minderproduktion; daneben die Steigung des Zielpfads.</p>' }
     ],
     bridge: [
       { title: 'Lesehilfe', body: '<p>Die Grafik zerlegt die Entwicklung von 2025 bis zum gewählten Jahr: Ausgangspunkt ist die Produktion 2025; hinzu kommt der Zuwachs des Produktionsszenarios, abgezogen wird die Minderproduktion des Restwasser-Szenarios. Das Ergebnis ist das minderproduktionskorrigierte Produktionsszenario. Der Pfeil zeigt die Differenz zum Zielpfad im selben Jahr.</p>' }
@@ -197,7 +197,7 @@ window.NOTES = {
   fr: {
     time: [
       { title: 'Aide à la lecture, panneau 1', body: '<p>Production annuelle absolue en TWh. Noir : production moyenne attendue 2000–2025. Bleu : le scénario de production choisi des Perspectives énergétiques 2050+. Bleu foncé : le même scénario moins les pertes du scénario débits résiduels choisi (Sz1–Sz4) ; l\'écart vertical entre les deux lignes correspond à la perte de production de l\'année (infobulle). Les points sont les valeurs cibles de l\'acte modificateur unique (2035 et 2050).</p>' },
-      { title: 'Aide à la lecture, panneau 2', body: '<p>Orange : droite reliant la production 2025 aux valeurs cibles 2035 et 2050 (trajectoire cible). Bleu foncé : scénario de production corrigé des pertes. Surface rouge : écart entre le scénario et la trajectoire ; elle se construit année après année avec le bouton lecture. La case « Écart total » indique la différence pour l\'année choisie.</p><p>Au-dessus du graphique : l\'ajout annuel (production, TWh/an) nécessaire dès l\'année choisie pour atteindre linéairement la prochaine valeur cible, y compris la compensation des pertes encore à venir ; à côté, la pente de la trajectoire cible.</p>' }
+      { title: 'Aide à la lecture, panneau 2', body: '<p>Orange : droite reliant la production 2025 aux valeurs cibles 2035 et 2050 (trajectoire cible). Bleu foncé : scénario de production corrigé des pertes. Surface rouge : écart entre le scénario et la trajectoire ; elle se construit année après année avec le bouton lecture. La case « Écart total » indique, pour l\'année choisie, la trajectoire cible moins le scénario corrigé (positif = écart).</p><p>Au-dessus du graphique : l\'ajout annuel (production, TWh/an) nécessaire dès l\'année choisie pour atteindre linéairement la prochaine valeur cible, y compris la compensation des pertes encore à venir ; à côté, la pente de la trajectoire cible.</p>' }
     ],
     bridge: [
       { title: 'Aide à la lecture', body: '<p>Le graphique décompose l\'évolution de 2025 à l\'année choisie : point de départ, la production 2025 ; s\'y ajoute la croissance du scénario de production, puis on déduit la perte de production du scénario débits résiduels. Le résultat est le scénario de production corrigé des pertes. La flèche montre l\'écart par rapport à la trajectoire cible la même année.</p>' }

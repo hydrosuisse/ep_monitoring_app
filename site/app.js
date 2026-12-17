@@ -407,8 +407,9 @@
   function updateBoxes() {
     var r = row(D, S.year), k = onTarget(D, S.year);
     setText('vb_proj_t', tr('vb_proj')); setText('vb_proj_v', fmt(r.proj) + ' TWh');
-    setText('vb_loss_t', tr('vb_loss')); setText('vb_loss_v', fsign(-r.loss) + ' TWh');
-    setText('vb_gap_t', tr('vb_gap', { yr: S.year })); setText('vb_gap_v', fsign(r.gap) + ' TWh');
+    setText('vb_loss_t', tr('vb_loss', { yr: S.year })); setText('vb_loss_v', fsign(-r.loss) + ' TWh');
+    // Zielwert minus korrigiertes Szenario: positiv = Lücke
+    setText('vb_gap_t', tr('vb_gap', { yr: S.year })); setText('vb_gap_v', fsign(-r.gap) + ' TWh');
     el('vb_gap').style.background = r.gap < 0 ? COL.shortS : COL.surplusS;
     setText('kp_req_t', k.t); setText('kp_req_v', k.v); setText('kp_req_s', k.s, true);
     setText('kp_slope_t', tr('slope_title')); setText('kp_slope_v', k.slope); setText('kp_slope_s', k.slopeSub, true);

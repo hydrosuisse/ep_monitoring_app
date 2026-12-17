@@ -40,7 +40,8 @@ select{width:100%;padding:.45rem .5rem;border:1px solid #cbd5e1;border-radius:.4
 
 .boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
 .boxes.two{grid-template-columns:repeat(2,1fr)}
-.kbox{color:#fff;border-radius:.55rem;padding:.9rem 1.15rem;transition:background-color .2s}
+.kbox{color:#fff;border-radius:.55rem;padding:.9rem 1.15rem;transition:background-color .2s;display:flex;flex-direction:column}
+.boxes:not(.two) .kbox-value{margin-top:auto;padding-top:.3rem}
 #vb_proj{background:var(--blue)} #vb_loss{background:var(--navy)} #vb_gap{background:var(--red)}
 /* Nötiger Zubau = Farbe der Fläche „Lücke zum Zielpfad“; Steigung = Farbe „Zielwert Mantelerlass“ */
 #kp_req{background:#E6B5BB;color:#4a0a12} #kp_slope{background:#E4572E}
