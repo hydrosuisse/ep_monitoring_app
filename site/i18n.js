@@ -11,7 +11,8 @@ window.TR = {
     sz_rel: 'Minderproduktion erst ab 2025 zählen',
     sz_note: 'Sz-Werte sind kumulierte GWh; 2025 sind bereits rund 0.91 TWh enthalten.',
     about: 'Zu den gewählten Szenarien',
-    about_src: 'Quelle: BFE (2020), Energieperspektiven 2050+, Kurzbericht.',
+    about_src: 'Quellen: BFE (2020), Energieperspektiven 2050+, Kurzbericht;',
+    about_src2: 'Restwasser-Szenarien: Blum, Weinberg & Lanz (2026), hydrosuisse Journal 118 (2).',
     year: 'Jahr', play: 'Abspielen', pause: 'Pause',
     tab_time: 'Zeitverlauf', tab_bridge: 'kumuliert', tab_matrix: 'Matrix',
     hist: 'Mittlere erw. Produktion (zielwertbereinigt)',
@@ -23,9 +24,8 @@ window.TR = {
     short: 'Lücke zum Zielpfad',
     minder: 'Minderproduktion',
     gap: 'Differenz zum Zielpfad',
-    p1: '1 · Szenario Produktion {study} und Zielwerte Mantelerlass',
-    p2: '2 · Projektion korrigiert für Minderproduktion nach Szenario {sz}',
-    p3: '3 · Zielpfad ab 2025 vs. minderproduktionskorrigiertes Produktionsszenario',
+    p1: '1 · Szenario Produktion {study}, korrigiert für Minderproduktion nach Szenario {sz}, und Zielwerte Mantelerlass',
+    p2: '2 · Zielpfad ab 2025 vs. minderproduktionskorrigiertes Produktionsszenario',
     vb_proj: 'Szenario Produktion',
     vb_loss: 'Szenario Minderproduktion',
     vb_gap: 'Gesamtlücke 2025–{yr}',
@@ -52,7 +52,8 @@ window.TR = {
     sz_rel: 'Compter la perte de production à partir de 2025',
     sz_note: 'Les valeurs Sz sont des GWh cumulés ; 2025 contient déjà env. 0,91 TWh.',
     about: 'À propos des scénarios choisis',
-    about_src: 'Source : OFEN (2020), Perspectives énergétiques 2050+, rapport succinct.',
+    about_src: 'Sources : OFEN (2020), Perspectives énergétiques 2050+, rapport succinct ;',
+    about_src2: 'scénarios débits résiduels : Blum, Weinberg & Lanz (2026), hydrosuisse Journal 118 (2).',
     year: 'Année', play: 'Lecture', pause: 'Pause',
     tab_time: 'Évolution', tab_bridge: 'cumulé', tab_matrix: 'Matrice',
     hist: 'Production moyenne attendue (corrigée selon la valeur cible)',
@@ -64,9 +65,8 @@ window.TR = {
     short: 'Écart par rapport à la trajectoire',
     minder: 'Perte de production',
     gap: 'Écart par rapport à la trajectoire',
-    p1: "1 · Scénario production {study} et valeurs cibles de l'acte modificateur unique",
-    p2: '2 · Projection corrigée des pertes de production selon le scénario {sz}',
-    p3: '3 · Trajectoire cible dès 2025 vs scénario de production corrigé des pertes',
+    p1: "1 · Scénario production {study}, corrigé des pertes selon le scénario {sz}, et valeurs cibles de l'acte modificateur unique",
+    p2: '2 · Trajectoire cible dès 2025 vs scénario de production corrigé des pertes',
     vb_proj: 'Scénario de production',
     vb_loss: 'Scénario perte de production',
     vb_gap: 'Écart total 2025–{yr}',
@@ -134,12 +134,20 @@ window.SCEN_TEXT = {
     KKW60: '<b>CN-60</b> : les centrales nucléaires existantes fonctionnent 60 ans ; Leibstadt reste ainsi en service jusque vers 2044, ce qui repousse le besoin de remplacement.'
   }
 };
-// Restwasser-Szenarien: Texte folgen (leer = nicht angezeigt)
+// Restwasser-Szenarien, gekürzt nach Blum, Weinberg & Lanz (2026), hydrosuisse Journal 118 (2), Kap. 3.6
 window.SZ_TEXT = {
-  de: { Sz1_Anforderungen_wie_bisher: '', Sz2_erhoehte_Anforderung_Mindestwassertiefe: '',
-        Sz3_erhoehte_Anforderungen_Auen: '', Sz4_simultan_dynamische_Dotation: '' },
-  fr: { Sz1_Anforderungen_wie_bisher: '', Sz2_erhoehte_Anforderung_Mindestwassertiefe: '',
-        Sz3_erhoehte_Anforderungen_Auen: '', Sz4_simultan_dynamische_Dotation: '' }
+  de: {
+    Sz1_Anforderungen_wie_bisher: '<b>Sz1 «Anforderungen wie bisher»</b> führt die bisherige Vollzugspraxis bei Konzessionserneuerungen (Art. 31–33 GSchG) fort: Die mittlere Energieeinbusse der 36 seit 1992 umgesetzten Konzessionserneuerungen (rund 9,6 % der betroffenen Jahresproduktion) wird auf alle künftigen Erneuerungen übertragen, inklusive der bisherigen Ausnahmen nach Art. 32 GSchG (z. B. Schutz- und Nutzungsplanungen). Weder Verschärfung noch Lockerung; die Studie wertet Sz1 als untere Grenze der künftig zu erwartenden Minderproduktion.',
+    Sz2_erhoehte_Anforderung_Mindestwassertiefe: '<b>Sz2 «Erhöhte Anforderungen Mindestwassertiefe»</b> baut auf Sz1 auf, verlangt aber gemäss den BAFU-Empfehlungen (Dönni 2016) eine ganzjährig durchgehende Mindestwassertiefe für die Wanderung von Bach- und Seeforellen. Für Kraftwerke im (potenziellen) Verbreitungsgebiet wird pauschal eine Minderproduktion von 12 % (Bachforelle) bzw. 15 % (Seeforelle) angesetzt.',
+    Sz3_erhoehte_Anforderungen_Auen: '<b>Sz3 «Erhöhte Anforderungen Auen»</b> baut auf Sz1 auf, mit strengeren Anforderungen für Auen von nationaler Bedeutung: Verbleiben heute weniger als 20 % des natürlichen Abflusses, wird für den auenrelevanten Produktionsanteil eine Minderproduktion von 40 % angesetzt, bei 20–40 % eine von 20 %. Wo die Anforderungen aus Sz2 strenger sind, gilt Sz2.',
+    Sz4_simultan_dynamische_Dotation: '<b>Sz4 «Simultan dynamische Dotierung»</b> ist ein vereinfachtes, stark normatives Szenario: Bei allen künftigen Konzessionserneuerungen verbleiben ganzjährig rund 30 % des natürlichen Abflusses im Gewässer, was zu einer Minderproduktion von rund 30 % der betroffenen Produktion führt. Keine realistische Prognose, sondern obere Referenzgrösse.'
+  },
+  fr: {
+    Sz1_Anforderungen_wie_bisher: '<b>Sz1 « Exigences actuelles »</b> prolonge la pratique d\'exécution actuelle lors des renouvellements de concession (art. 31–33 LEaux) : la perte d\'énergie moyenne des 36 renouvellements réalisés depuis 1992 (env. 9,6 % de la production annuelle concernée) est appliquée à tous les renouvellements futurs, y compris les dérogations selon l\'art. 32 LEaux (p. ex. planifications de protection et d\'utilisation). Ni durcissement ni assouplissement ; l\'étude considère Sz1 comme la limite inférieure des pertes futures.',
+    Sz2_erhoehte_Anforderung_Mindestwassertiefe: '<b>Sz2 « Exigences accrues de profondeur d\'eau minimale »</b> se fonde sur Sz1, mais exige, selon les recommandations de l\'OFEV (Dönni 2016), une profondeur d\'eau minimale continue toute l\'année pour la migration des truites de rivière et de lac. Pour les centrales situées dans l\'aire de répartition (potentielle), une perte forfaitaire de 12 % (truite de rivière) ou 15 % (truite de lac) est retenue.',
+    Sz3_erhoehte_Anforderungen_Auen: '<b>Sz3 « Exigences accrues pour les zones alluviales »</b> se fonde sur Sz1, avec des exigences plus strictes pour les zones alluviales d\'importance nationale : s\'il reste aujourd\'hui moins de 20 % du débit naturel, une perte de 40 % est retenue pour la part de production concernée, entre 20 et 40 % une perte de 20 %. Si les exigences de Sz2 sont plus strictes, Sz2 s\'applique.',
+    Sz4_simultan_dynamische_Dotation: '<b>Sz4 « Dotation dynamique simultanée »</b> est un scénario simplifié et fortement normatif : lors de tous les renouvellements futurs, env. 30 % du débit naturel restent dans le cours d\'eau toute l\'année, ce qui entraîne une perte d\'env. 30 % de la production concernée. Il ne s\'agit pas d\'une prévision réaliste mais d\'une valeur de référence supérieure.'
+  }
 };
 
 // ---- Hinweise pro Tab (zugeklappt; Quellen an zweitletzter Stelle) -----------
@@ -147,13 +155,13 @@ var SRC = {
   de: { title: 'Quellen', body: '<ul>' +
     '<li><b>Produktion 2000–2025</b> (mittlere erwartete Produktion, zielwertbereinigt): Bundesamt für Energie BFE, Monitoringberichte Energiestrategie 2050. <a href="https://pubdb.bfe.admin.ch/de/sammlungen/energieversorgung-07044-07058-index.html" target="_blank" rel="noopener">pubdb.bfe.admin.ch</a></li>' +
     '<li><b>Produktionsszenarien</b> (WWB, ZERO Basis/A/B/C; KKW-Laufzeit 50 bzw. 60 Jahre): BFE, Energieperspektiven 2050+, detaillierte Szenarienergebnisse (Prognos, TEP Energy, INFRAS, 2020/2021). <a href="https://pubdb.bfe.admin.ch/de/sammlungen/energieperspektiven2050plus" target="_blank" rel="noopener">pubdb.bfe.admin.ch</a></li>' +
-    '<li><b>Minderproduktion Sz1–Sz4</b> (Restwasser): Blum, Manuel; Weinberg, Lia; Lanz, Sarah (2026). Produktionsminderungen aufgrund Restwasserbestimmungen: Aktualisierung der Studie aus dem Jahr 2018. <i>hydrosuisse Journal</i> 118 (2), S. 5–16.</li>' +
+    '<li><b>Minderproduktion Sz1–Sz4</b> (Restwasser): Blum, Manuel; Weinberg, Lia; Lanz, Sarah (2026). Produktionsminderung aufgrund Restwasserbestimmungen: Aktualisierung der Studie aus dem Jahr 2018. <i>hydrosuisse Journal</i> 118 (2), S. 5–16.</li>' +
     '<li><b>Zielwerte Mantelerlass</b>: Bundesgesetz über eine sichere Stromversorgung mit erneuerbaren Energien (Volksabstimmung 9.6.2024); Energiegesetz (EnG, SR 730.0) Art. 2 Abs. 2: mindestens 37 900 GWh (2035) und 39 200 GWh (2050). <a href="https://www.fedlex.admin.ch/eli/cc/2017/762/de" target="_blank" rel="noopener">fedlex.admin.ch</a></li>' +
     '</ul>' },
   fr: { title: 'Sources', body: '<ul>' +
     '<li><b>Production 2000–2025</b> (production moyenne attendue, corrigée selon la valeur cible) : Office fédéral de l\'énergie OFEN, rapports de monitoring de la Stratégie énergétique 2050. <a href="https://pubdb.bfe.admin.ch/de/sammlungen/energieversorgung-07044-07058-index.html" target="_blank" rel="noopener">pubdb.bfe.admin.ch</a></li>' +
     '<li><b>Scénarios de production</b> (PPA, ZÉRO Base/A/B/C ; durée d\'exploitation des centrales nucléaires 50 ou 60 ans) : OFEN, Perspectives énergétiques 2050+, résultats détaillés des scénarios (Prognos, TEP Energy, INFRAS, 2020/2021). <a href="https://pubdb.bfe.admin.ch/de/sammlungen/energieperspektiven2050plus" target="_blank" rel="noopener">pubdb.bfe.admin.ch</a></li>' +
-    '<li><b>Pertes de production Sz1–Sz4</b> (débits résiduels) : Blum, Manuel ; Weinberg, Lia ; Lanz, Sarah (2026). Produktionsminderungen aufgrund Restwasserbestimmungen: Aktualisierung der Studie aus dem Jahr 2018. <i>hydrosuisse Journal</i> 118 (2), p. 5–16.</li>' +
+    '<li><b>Pertes de production Sz1–Sz4</b> (débits résiduels) : Blum, Manuel ; Weinberg, Lia ; Lanz, Sarah (2026). Produktionsminderung aufgrund Restwasserbestimmungen: Aktualisierung der Studie aus dem Jahr 2018. <i>hydrosuisse Journal</i> 118 (2), p. 5–16.</li>' +
     '<li><b>Valeurs cibles de l\'acte modificateur unique</b> : loi fédérale relative à un approvisionnement en électricité sûr reposant sur des énergies renouvelables (votation populaire du 9.6.2024) ; loi sur l\'énergie (LEne, RS 730.0) art. 2 al. 2 : au moins 37 900 GWh (2035) et 39 200 GWh (2050). <a href="https://www.fedlex.admin.ch/eli/cc/2017/762/fr" target="_blank" rel="noopener">fedlex.admin.ch</a></li>' +
     '</ul>' }
 };
@@ -172,9 +180,8 @@ var ASSUME = {
 window.NOTES = {
   de: {
     time: [
-      { title: 'Lesehilfe Panel 1', body: '<p>Absolute Jahresproduktion in TWh. Schwarz: mittlere erwartete Produktion 2000–2025. Blau: das gewählte Produktionsszenario der Energieperspektiven 2050+, ohne Abzug der Restwasser-Minderproduktion. Die Punkte sind die Zielwerte des Mantelerlasses (2035 und 2050). Liegt die blaue Linie unter einem Punkt, verfehlt das Szenario den Zielwert schon vor jeder Minderproduktion.</p>' },
-      { title: 'Lesehilfe Panel 2', body: '<p>Hellblau: Produktionsszenario wie in Panel 1. Dunkelblau: dasselbe Szenario minus die Minderproduktion des gewählten Restwasser-Szenarios (Sz1–Sz4). Der vertikale Abstand der beiden Linien ist die Minderproduktion im jeweiligen Jahr (Tooltip).</p>' },
-      { title: 'Lesehilfe Panel 3', body: '<p>Orange: gerade Linie von der Produktion 2025 zu den Zielwerten 2035 und 2050 (Zielpfad). Dunkelblau: minderproduktionskorrigiertes Produktionsszenario. Rote Fläche: Lücke zwischen Szenario und Zielpfad; sie wird mit dem Play-Knopf Jahr für Jahr aufgebaut. Die Box „Gesamtlücke“ zeigt die Differenz im gewählten Jahr.</p><p>Darunter: der jährliche Zubau (Produktion, TWh/a), der ab dem gewählten Jahr nötig wäre, um den nächsten Zielwert linear zu erreichen, inklusive Ausgleich der noch folgenden Minderproduktion; daneben die Steigung des Zielpfads.</p>' }
+      { title: 'Lesehilfe Panel 1', body: '<p>Absolute Jahresproduktion in TWh. Schwarz: mittlere erwartete Produktion 2000–2025. Blau: das gewählte Produktionsszenario der Energieperspektiven 2050+. Dunkelblau: dasselbe Szenario minus die Minderproduktion des gewählten Restwasser-Szenarios (Sz1–Sz4); der vertikale Abstand der beiden Linien ist die Minderproduktion im jeweiligen Jahr (Tooltip). Die Punkte sind die Zielwerte des Mantelerlasses (2035 und 2050).</p>' },
+      { title: 'Lesehilfe Panel 2', body: '<p>Orange: gerade Linie von der Produktion 2025 zu den Zielwerten 2035 und 2050 (Zielpfad). Dunkelblau: minderproduktionskorrigiertes Produktionsszenario. Rote Fläche: Lücke zwischen Szenario und Zielpfad; sie wird mit dem Play-Knopf Jahr für Jahr aufgebaut. Die Box „Gesamtlücke“ zeigt die Differenz im gewählten Jahr.</p><p>Über der Grafik: der jährliche Zubau (Produktion, TWh/a), der ab dem gewählten Jahr nötig wäre, um den nächsten Zielwert linear zu erreichen, inklusive Ausgleich der noch folgenden Minderproduktion; daneben die Steigung des Zielpfads.</p>' }
     ],
     bridge: [
       { title: 'Lesehilfe', body: '<p>Die Grafik zerlegt die Entwicklung von 2025 bis zum gewählten Jahr: Ausgangspunkt ist die Produktion 2025; hinzu kommt der Zuwachs des Produktionsszenarios, abgezogen wird die Minderproduktion des Restwasser-Szenarios. Das Ergebnis ist das minderproduktionskorrigierte Produktionsszenario. Der Pfeil zeigt die Differenz zum Zielpfad im selben Jahr.</p>' }
@@ -185,9 +192,8 @@ window.NOTES = {
   },
   fr: {
     time: [
-      { title: 'Aide à la lecture, panneau 1', body: '<p>Production annuelle absolue en TWh. Noir : production moyenne attendue 2000–2025. Bleu : le scénario de production choisi des Perspectives énergétiques 2050+, sans déduction des pertes liées aux débits résiduels. Les points sont les valeurs cibles de l\'acte modificateur unique (2035 et 2050). Si la ligne bleue passe sous un point, le scénario manque la cible avant même toute perte.</p>' },
-      { title: 'Aide à la lecture, panneau 2', body: '<p>Bleu clair : scénario de production comme au panneau 1. Bleu foncé : le même scénario moins les pertes du scénario débits résiduels choisi (Sz1–Sz4). L\'écart vertical entre les deux lignes correspond à la perte de production de l\'année (infobulle).</p>' },
-      { title: 'Aide à la lecture, panneau 3', body: '<p>Orange : droite reliant la production 2025 aux valeurs cibles 2035 et 2050 (trajectoire cible). Bleu foncé : scénario de production corrigé des pertes. Surface rouge : écart entre le scénario et la trajectoire ; elle se construit année après année avec le bouton lecture. La case « Écart total » indique la différence pour l\'année choisie.</p><p>En dessous : l\'ajout annuel (production, TWh/an) nécessaire dès l\'année choisie pour atteindre linéairement la prochaine valeur cible, y compris la compensation des pertes encore à venir ; à côté, la pente de la trajectoire cible.</p>' }
+      { title: 'Aide à la lecture, panneau 1', body: '<p>Production annuelle absolue en TWh. Noir : production moyenne attendue 2000–2025. Bleu : le scénario de production choisi des Perspectives énergétiques 2050+. Bleu foncé : le même scénario moins les pertes du scénario débits résiduels choisi (Sz1–Sz4) ; l\'écart vertical entre les deux lignes correspond à la perte de production de l\'année (infobulle). Les points sont les valeurs cibles de l\'acte modificateur unique (2035 et 2050).</p>' },
+      { title: 'Aide à la lecture, panneau 2', body: '<p>Orange : droite reliant la production 2025 aux valeurs cibles 2035 et 2050 (trajectoire cible). Bleu foncé : scénario de production corrigé des pertes. Surface rouge : écart entre le scénario et la trajectoire ; elle se construit année après année avec le bouton lecture. La case « Écart total » indique la différence pour l\'année choisie.</p><p>Au-dessus du graphique : l\'ajout annuel (production, TWh/an) nécessaire dès l\'année choisie pour atteindre linéairement la prochaine valeur cible, y compris la compensation des pertes encore à venir ; à côté, la pente de la trajectoire cible.</p>' }
     ],
     bridge: [
       { title: 'Aide à la lecture', body: '<p>Le graphique décompose l\'évolution de 2025 à l\'année choisie : point de départ, la production 2025 ; s\'y ajoute la croissance du scénario de production, puis on déduit la perte de production du scénario débits résiduels. Le résultat est le scénario de production corrigé des pertes. La flèche montre l\'écart par rapport à la trajectoire cible la même année.</p>' }

@@ -40,6 +40,7 @@ select{width:100%;padding:.45rem .5rem;border:1px solid #cbd5e1;border-radius:.4
 
 .boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
 .boxes.two{grid-template-columns:repeat(2,1fr);margin-top:.75rem}
+.boxes.two.top{margin:.25rem 0 .75rem}
 .kbox{color:#fff;border-radius:.55rem;padding:.9rem 1.15rem;transition:background-color .2s}
 #vb_proj{background:var(--blue)} #vb_loss{background:var(--purple)} #vb_gap{background:var(--red)}
 #kp_slope{background:#374151}

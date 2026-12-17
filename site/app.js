@@ -110,9 +110,8 @@
   function animSeries(d) {
     return {
       p1_proj: { y: d.proj, text: d.proj.map(function () { return ''; }) },
-      p2_proj: { y: d.proj, text: d.proj.map(function () { return ''; }) },
-      p2_corr: { y: d.corr, text: d.loss.map(function (l) { return tr('minder') + ': ' + fsign(-l) + ' TWh'; }) },
-      p3_corr: { y: d.corr, text: d.gap.map(function (g) { return tr('gap') + ': ' + fsign(g) + ' TWh'; }) }
+      p1_corr: { y: d.corr, text: d.loss.map(function (l) { return tr('minder') + ': ' + fsign(-l) + ' TWh'; }) },
+      p2_corr: { y: d.corr, text: d.gap.map(function (g) { return tr('gap') + ': ' + fsign(g) + ' TWh'; }) }
     };
   }
   function cut(xs, ys, txt, t) {
@@ -124,13 +123,13 @@
 
   // W,H in px; sc = scale for fonts/lines; ex = {title, footer} for exports
   function buildTime(W, H, sc, t, ex) {
-    var d = D, ser = animSeries(d);
-    var fs = 12 * sc, lw = function (w) { return w * sc; };
+    var d = D, ser = animSeries(d), NP = 2;
+    var lw = function (w) { return w * sc; };
     var titleH = ex ? 62 * sc : 0, footH = ex ? (ex.footer.split('<br>').length * 17 * sc + 14 * sc) : 0;
-    var mt = 30 * sc + titleH, mb = 52 * sc + footH, ml = 60 * sc, mr = 20 * sc;
-    var P = H - mt - mb, gapPx = 84 * sc, ph = (P - 2 * gapPx) / 3;
-    var dom = [0, 1, 2].map(function (i) { var top = P - i * (ph + gapPx); return [(top - ph) / P, top / P]; });
-    var AX = ['y', 'y2', 'y3'], XA = ['x', 'x2', 'x3'], LG = ['legend', 'legend2', 'legend3'];
+    var mt = 30 * sc + titleH, mb = 70 * sc + footH, ml = 60 * sc, mr = 20 * sc;
+    var P = H - mt - mb, gapPx = 100 * sc, ph = (P - (NP - 1) * gapPx) / NP;
+    var dom = [0, 1].map(function (i) { var top = P - i * (ph + gapPx); return [(top - ph) / P, top / P]; });
+    var AX = ['y', 'y2'], XA = ['x', 'x2'], LG = ['legend', 'legend2'];
 
     var all = HIST.map(function (p) { return p.y; }).concat(d.proj, d.corr, d.target, TARGET.map(function (p) { return p.y; }));
     var rng = [Math.floor((Math.min.apply(null, all) - 0.3) * 2) / 2, Math.ceil((Math.max.apply(null, all) + 0.3) * 2) / 2];
@@ -153,39 +152,36 @@
                   marker: { color: COL.target, size: 11 * sc, line: { color: '#fff', width: 1.5 * sc } }, hovertemplate: hv(false) });
     }
     var c = {}; Object.keys(ser).forEach(function (k) { c[k] = cut(d.Jahr, ser[k].y, ser[k].text, t); });
-    // Panel 1
+    // Panel 1: history, production scenario, corrected scenario, target points
     line(0, hx, hy, tr('hist'), COL.hist, 2);
     line(0, c.p1_proj[0], c.p1_proj[1], tr('proj1', { study: STUDY[S.lang], name: plab(S.proj) }), COL.proj, 2.6, { meta: 'p1_proj', text: c.p1_proj[2] });
+    line(0, c.p1_corr[0], c.p1_corr[1], tr('corr'), COL.corr, 3, { meta: 'p1_corr', text: c.p1_corr[2], extra: true });
     dots(0);
-    // Panel 2
+    // Panel 2: target path vs corrected scenario, gap area (shapes[1])
     line(1, hx, hy, tr('hist'), COL.hist, 2, { hover: false });
-    line(1, c.p2_proj[0], c.p2_proj[1], tr('proj2'), COL.projLight, 2.2, { meta: 'p2_proj', text: c.p2_proj[2] });
-    line(1, c.p2_corr[0], c.p2_corr[1], tr('corr'), COL.corr, 3, { meta: 'p2_corr', text: c.p2_corr[2], extra: true });
-    // Panel 3
-    line(2, hx, hy, tr('hist'), COL.hist, 2, { hover: false });
     var tx = []; for (var x = START; x <= END + 1e-9; x += 0.5) tx.push(x);
-    line(2, tx, tx.map(targetAt), tr('tline'), COL.target, 2.4);
-    line(2, c.p3_corr[0], c.p3_corr[1], tr('corr'), COL.corr, 3, { meta: 'p3_corr', text: c.p3_corr[2], extra: true });
-    dots(2);
+    line(1, tx, tx.map(targetAt), tr('tline'), COL.target, 2.4);
+    line(1, c.p2_corr[0], c.p2_corr[1], tr('corr'), COL.corr, 3, { meta: 'p2_corr', text: c.p2_corr[2], extra: true });
+    dots(1);
     data.push({ type: 'scatter', mode: 'lines', x: [X0 - 9, X0 - 8, X0 - 8], y: [rng[0], rng[0], rng[0] + 0.1], fill: 'toself',
-                fillcolor: COL.short, line: { width: 0, color: COL.short }, name: tr('short'), xaxis: 'x3', yaxis: 'y3',
-                legend: 'legend3', hoverinfo: 'skip', legendgroup: 'gap' });
+                fillcolor: COL.short, line: { width: 0, color: COL.short }, name: tr('short'), xaxis: 'x2', yaxis: 'y2',
+                legend: 'legend2', hoverinfo: 'skip', legendgroup: 'gap' });
 
-    var titles = [tr('p1', { study: STUDY[S.lang] }), tr('p2', { sz: slab(S.sz) }), tr('p3')];
+    var titles = [tr('p1', { study: STUDY[S.lang], sz: slab(S.sz) }), tr('p2')];
     var lay = {
-      width: W, height: H, font: { family: FONT, size: fs, color: '#1f2937' }, separators: sep(),
+      width: W, height: H, font: { family: FONT, size: 12 * sc, color: '#1f2937' }, separators: sep(),
       hovermode: 'x unified', plot_bgcolor: '#fff', paper_bgcolor: '#fff',
       margin: { l: ml, r: mr, t: mt, b: mb }, showlegend: true,
       shapes: [
         { type: 'line', xref: 'x', yref: 'paper', x0: t, x1: t, y0: 0, y1: 1, line: { color: '#222', width: lw(1.8) } },
-        { type: 'path', xref: 'x3', yref: 'y3', path: gapPath(d, t), layer: 'below', fillcolor: COL.short, line: { width: 0 } }
+        { type: 'path', xref: 'x2', yref: 'y2', path: gapPath(d, t), layer: 'below', fillcolor: COL.short, line: { width: 0 } }
       ],
       annotations: [
         { x: t, xref: 'x', y: 1, yref: 'paper', yanchor: 'top', text: '<b>' + Math.floor(t + 1e-6) + '</b>', showarrow: false,
           bgcolor: '#222', font: { color: '#fff', size: 13 * sc }, borderpad: 3 * sc }
       ]
     };
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < NP; i++) {
       var xn = i ? 'xaxis' + (i + 1) : 'xaxis', yn = i ? 'yaxis' + (i + 1) : 'yaxis';
       lay[xn] = { domain: [0, 1], anchor: AX[i], range: [X0 - 0.5, END + 0.5], tickvals: [2000, 2005, 2010, 2015, 2020, 2025, 2030, 2035, 2040, 2045, 2050],
                   ticks: 'outside', ticklen: 5 * sc, showgrid: false, showline: true, linecolor: '#444', zeroline: false, fixedrange: true };
@@ -364,7 +360,7 @@
     var T = SCEN_TEXT[S.lang], parts = [T[fam], T[kkw]].filter(Boolean).map(function (s) { return '<p>' + s + '</p>'; });
     var szt = (SZ_TEXT[S.lang] || {})[S.sz];
     if (szt) parts.push('<p>' + szt + '</p>');
-    parts.push('<p class="src">' + tr('about_src') + ' <a href="https://pubdb.bfe.admin.ch/de/publication/download/10320" target="_blank" rel="noopener">pubdb.bfe.admin.ch</a></p>');
+    parts.push('<p class="src">' + tr('about_src') + ' <a href="https://pubdb.bfe.admin.ch/de/publication/download/10320" target="_blank" rel="noopener">pubdb.bfe.admin.ch</a>; ' + tr('about_src2') + '</p>');
     el('about_text').innerHTML = parts.join('');
   }
 

@@ -6,9 +6,10 @@ in rund einer Sekunde und lässt sich direkt per iframe einbetten. Hosting: GitH
 
 ## Ansichten
 * **Jahresauswahl** oben (bleibt beim Scrollen sichtbar): Play-Knopf, Jahresanzeige, Schieberegler 2025–2050.
-* **Zeitverlauf** (3 Panels, je mit eigener Legende), **kumuliert** (Zerlegung 2025 → Jahr), **Matrix** (alle Szenarien × Sz).
+* **Zeitverlauf** (2 Panels, je mit eigener Legende; Kennzahlen darüber), **kumuliert** (Zerlegung 2025 → Jahr), **Matrix** (alle Szenarien × Sz).
 * Alle Grafiken im Format 16:9; Download als PNG, PDF (Vektor) und SVG in 1920×1080 für PowerPoint.
-* Links unten: Beschreibung des gewählten Produktionsszenarios und der KKW-Laufzeit.
+* Links unten: Beschreibung des gewählten Produktionsszenarios, der KKW-Laufzeit und des Restwasser-Szenarios.
+* Startansicht: Zero Basis KKW-60 und Sz1 «Anforderungen wie bisher».
 * Pro Tab: Hinweise, Quellen und Lesehilfe (zugeklappt).
 
 ## Dateien (`site/`)
@@ -16,18 +17,27 @@ in rund einer Sekunde und lässt sich direkt per iframe einbetten. Hosting: GitH
 |---|---|
 | `index.html`, `style.css` | Seite und Layout |
 | `app.js` | Berechnungen und Grafiken |
-| `i18n.js` | **alle Texte DE/FR**: Beschriftungen, Szenariobeschreibungen, Restwasser-Texte (`SZ_TEXT`, noch leer), Hinweise, Quellen |
-| `data.csv` | Daten (Jahr, Indikator, Wert) |
+| `i18n.js` | **alle Texte DE/FR**: Beschriftungen, Szenariobeschreibungen, Restwasser-Texte (`SZ_TEXT`), Hinweise, Quellen |
+| `data.csv` | wird automatisch aus `data/*.xlsx` erzeugt (nicht von Hand ändern) |
 | `vendor/` | plotly.js (cartesian), jsPDF + svg2pdf (werden nur beim PDF-Export geladen) |
 
-## Daten aktualisieren
-```
-Rscript tools/update_data.R "Data_Wasserkraft_Zielerreichung_EP_2050+.xlsx"
-```
-Danach `site/data.csv` committen und pushen.
+## Daten aktualisieren – direkt auf GitHub
+Die Daten kommen aus der Excel-Datei im Ordner **`data/`** (Blatt `main_table`, Spalten `Jahr`, `Indicatori`, `Values`).
+Bei jedem Push wandelt GitHub Actions sie automatisch in `site/data.csv` um und veröffentlicht die Seite neu.
+
+So aktualisierst du die Daten im Browser:
+1. Auf GitHub den Ordner `data/` öffnen → **Add file → Upload files**.
+2. Die neue Excel-Datei mit **genau demselben Dateinamen** hineinziehen (ersetzt die alte) → **Commit changes**.
+3. Unter **Actions** läuft „Deploy to GitHub Pages“; nach rund einer Minute ist die Seite aktuell.
+
+Hat die Datei einen anderen Namen, vorher die alte in `data/` löschen: Im Ordner darf genau eine `.xlsx` liegen.
+Sicherheitsprüfung: Fehlen Blatt, Spaltenköpfe oder eine von der App benötigte Reihe, bricht der Lauf mit einer
+Meldung ab (rotes ✗ unter Actions) und die Seite bleibt auf dem letzten Stand.
+
+Hinweis: Ist das Repo öffentlich, kann jede Person die Excel-Datei herunterladen, inklusive aller Blätter.
 
 ## Lokal ansehen
-Im Ordner `site/`: `python -m http.server 8000`, dann http://localhost:8000 öffnen
+Zuerst `pip install openpyxl` und `python tools/xlsx_to_csv.py` (erzeugt `site/data.csv`), dann im Ordner `site/`: `python -m http.server 8000` und http://localhost:8000 öffnen
 (direktes Öffnen von index.html per Doppelklick lädt data.csv aus Sicherheitsgründen nicht).
 
 ## Einbetten
@@ -39,4 +49,4 @@ URL-Parameter: `embed=1` (ohne Titelleiste), `lang=fr`, `proj=Zero_A_KKW50`, `sz
 `tab=time|bridge|matrix`, `year=2035`.
 
 ## Veröffentlichen
-Push auf `main` → der Workflow `.github/workflows/deploy.yml` veröffentlicht den Ordner `site/` (Settings → Pages → Source: GitHub Actions).
+Push auf `main` → der Workflow `.github/workflows/deploy.yml` erzeugt `site/data.csv` aus der Excel-Datei und veröffentlicht den Ordner `site/` (Settings → Pages → Source: GitHub Actions).

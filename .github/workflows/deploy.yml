@@ -1,5 +1,6 @@
 name: Deploy to GitHub Pages
 
+# Läuft bei jedem Push auf main, also auch, wenn die Excel-Datei in data/ über die GitHub-Webseite ersetzt wird.
 on:
   push:
     branches: [main]
@@ -22,6 +23,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Excel -> site/data.csv
+        run: |
+          pip install --quiet openpyxl
+          python tools/xlsx_to_csv.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
