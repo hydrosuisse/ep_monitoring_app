@@ -102,6 +102,17 @@
   </main>
 </div>
 
+<div id="dlg" class="dlg" hidden>
+  <div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlg_title">
+    <div id="dlg_title" class="dlg-title"></div>
+    <div id="dlg_sub" class="muted dlg-sub"></div>
+    <label class="lbl" for="dlg_year" id="dlg_year_l"></label>
+    <div class="dlg-row"><select id="dlg_year"></select><span class="muted" id="dlg_year_h"></span></div>
+    <div id="dlg_ov_box"><div class="lbl" id="dlg_ov_l"></div><div id="dlg_ov" class="dlg-ov"></div></div>
+    <div class="dlg-btns"><button type="button" id="dlg_cancel" class="btn"></button><button type="button" id="dlg_ok" class="btn primary"></button></div>
+  </div>
+</div>
+
 <script src="vendor/plotly-cartesian-2.35.2.min.js"></script>
 <script src="i18n.js"></script>
 <script src="app.js"></script>

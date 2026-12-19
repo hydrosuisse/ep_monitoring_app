@@ -10,7 +10,7 @@
               loss: '#6A51A3', short: 'rgba(178,24,43,0.32)', shortS: '#B2182B', surplusS: '#1A9850', base: '#9CA3AF' };
   var FONT = 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif';
 
-  var S = { lang: 'de', proj: 'Zero_Basis_KKW60', sz: SZ[0], szRel: true, tab: 'time',
+  var S = { overlay: null, lang: 'de', proj: 'Zero_Basis_KKW60', sz: SZ[0], szRel: true, tab: 'time',
             t: START, year: START, playing: false, last: null, busy: false, pending: false };
   var RAW = {}, HIST = [], TARGET = [], IST, D = null, timeIdx = null, timeGeom = null;
 
@@ -180,8 +180,82 @@
     return [ox, oy, ot];
   }
 
-  // W,H in px; sc = scale for fonts/lines; ex = {title, footer} for exports
-  function buildTime(W, H, sc, t, ex) {
+  // ---------------------------------------------------------------- hover overlays (one per box)
+  // panel: 0 = panel 1 (x/y), 1 = panel 2 (x2/y2). Values are those of the box (whole year y), drawn at the bar (t).
+  var OVERLAYS = ['prod', 'loss', 'gap', 'req', 'slope'];
+  var OV_BOX = { prod: 'vb_proj', loss: 'vb_loss', gap: 'vb_gap', req: 'kp_req', slope: 'kp_slope' };
+  function overlayLayer(d, t, G, key) {
+    var out = { shapes: [], ann: [] };
+    if (!key) return out;
+    var sc = G.sc, y = Math.floor(t + 1e-6), r = row(d, y), PX = [['x', 'y'], ['x2', 'y2']];
+    var OR = COL.target, NV = COL.corr, RD = COL.shortS, BL = COL.proj;
+    function hl(i, x0, x1, v, col, dash) { out.shapes.push({ type: 'line', xref: PX[i][0], yref: PX[i][1], x0: x0, x1: x1, y0: v, y1: v, line: { color: col, width: 1 * sc, dash: dash || 'solid' }, layer: 'above' }); }
+    function vl(i, x, y0, y1, col) { out.shapes.push({ type: 'line', xref: PX[i][0], yref: PX[i][1], x0: x, x1: x, y0: y0, y1: y1, line: { color: col, width: 4 * sc }, layer: 'above' }); }
+    function rect(i, x0, x1, y0, y1, fill, line, lw) { out.shapes.push({ type: 'rect', xref: PX[i][0], yref: PX[i][1], x0: x0, x1: x1, y0: y0, y1: y1, fillcolor: fill, line: { color: line || 'rgba(0,0,0,0)', width: (lw || 0) * sc }, layer: 'above' }); }
+    function dot(i, x, v, col) { out.shapes.push({ type: 'circle', xref: PX[i][0], yref: PX[i][1], xsizemode: 'pixel', ysizemode: 'pixel', xanchor: x, yanchor: v, x0: -5 * sc, x1: 5 * sc, y0: -5 * sc, y1: 5 * sc, fillcolor: col, line: { color: '#fff', width: 1.5 * sc }, layer: 'above' }); }
+    function txt(i, x, v, text, col, xa, ya) {
+      // a left-aligned label that would run past the plot edge is right-aligned to the edge instead
+      var w = Math.max.apply(null, text.split('<br>').map(function (l) { return textW(l.replace(/<[^>]+>/g, ''), 12 * sc) * 1.06; }));
+      if ((xa || 'left') === 'left' && (END + 0.5 - x) * G.pxPerYr < w + 10 * sc) { xa = 'right'; x = END + 0.45; }
+      out.ann.push({ xref: PX[i][0], yref: PX[i][1], x: x, y: v, text: text, showarrow: false, xanchor: xa || 'left', yanchor: ya || 'middle', align: xa === 'right' ? 'right' : 'left', font: { color: col, size: 12 * sc }, bgcolor: 'rgba(255,255,255,0.9)', borderpad: 2 * sc });
+    }
+    // labels right of the bar, or left near the right edge
+    var right = t <= END - 7, lx = right ? t + 0.8 : t - 0.8, la = right ? 'left' : 'right';
+    function bracket(i, lo, hi, col) { hl(i, t - 0.6, t + 0.6, lo, col); hl(i, t - 0.6, t + 0.6, hi, col); vl(i, t, lo, hi, col); }
+
+    if (key === 'prod') {          // panel 1: production 2025 -> scenario value in year y
+      hl(0, START, t + 0.6, IST, BL, 'dot'); bracket(0, IST, r.proj, BL);
+      txt(0, lx, r.proj, tr('ov_prod_val', { v: '<b>' + gwh(r.proj) + '</b>', yr: y }), BL, la);
+      txt(0, lx, (IST + r.proj) / 2, tr('ov_prod_delta', { d: '<b>' + (r.proj >= IST ? '+' : '') + gwh(r.proj - IST) + '</b>' }), BL, la);
+      txt(0, lx, IST, tr('ov_prod_base', { v: num(IST) }), BL, la, r.proj >= IST ? 'top' : 'bottom');
+    } else if (key === 'loss') {   // panel 1: band between scenario and corrected line, bracket at the bar
+      var xs = [], hi = [], lo = [];
+      for (var k = 0; k <= y - START; k++) { xs.push(START + k); hi.push(d.proj[k]); lo.push(d.corr[k]); }
+      if (t > y + 1e-6) { xs.push(t); hi.push(interpXY(d.Jahr, d.proj, t)); lo.push(interpXY(d.Jahr, d.corr, t)); }
+      var pts = xs.map(function (x, k) { return x.toFixed(3) + ',' + lo[k].toFixed(4); })
+        .concat(xs.slice().reverse().map(function (x, k) { return x.toFixed(3) + ',' + hi[hi.length - 1 - k].toFixed(4); }));
+      out.shapes.push({ type: 'path', xref: 'x', yref: 'y', path: 'M' + pts.join('L') + 'Z', fillcolor: 'rgba(8,48,107,0.22)', line: { width: 0 }, layer: 'below' });
+      bracket(0, r.corr, r.proj, NV);
+      txt(0, lx, (r.corr + r.proj) / 2, tr('ov_loss', { v: '<b>' + gwh(-r.loss) + '</b>', yr: y }), NV, la);
+    } else if (key === 'gap' || (key === 'req' && y >= TARGET[TARGET.length - 1].x)) {   // panel 2: corrected -> target path
+      var tv = targetAt(y), col = key === 'gap' ? RD : '#7a1d27';
+      bracket(1, Math.min(r.corr, tv), Math.max(r.corr, tv), col);
+      txt(1, lx, tv, tr(y >= TARGET[TARGET.length - 1].x ? 'ov_target' : 'ov_tpath', { yr: y, v: num(tv) }), col, la, tv >= r.corr ? 'bottom' : 'top');
+      txt(1, lx, (r.corr + tv) / 2, tr('ov_gap', { v: '<b>' + (tv - r.corr >= 0 ? '+' : '') + gwh(tv - r.corr) + '</b>', yr: y }), col, la);
+      txt(1, lx, r.corr, tr('ov_corr', { yr: y, v: num(r.corr) }), col, la, tv >= r.corr ? 'top' : 'bottom');
+    } else if (key === 'req') {    // panel 2: staircase to the next target, 3 thin lines + dot at corrected T
+      var nx = TARGET.filter(function (p) { return p.x > y; })[0], T = nx.x, n = T - y, rT = row(d, T);
+      var net = Math.round((nx.y - r.corr) / n * 1000) / 1000, add = Math.round((rT.loss - r.loss) / n * 1000) / 1000;
+      for (var s2 = 0; s2 < n; s2++) {
+        var base = r.corr + s2 * net, x0 = y + s2;
+        rect(1, x0 + 0.06, x0 + 0.94, base, base + net, 'rgba(178,24,43,0.5)', RD, 0.6);
+        rect(1, x0 + 0.06, x0 + 0.94, base - add, base, 'rgba(8,48,107,0.75)', NV, 0.6);
+      }
+      hl(1, y - 0.6, T + 0.6, r.corr, NV); hl(1, y - 0.6, T + 0.6, nx.y, OR); hl(1, y - 0.6, T + 0.6, rT.corr, NV, 'dot');
+      dot(1, T, rT.corr, NV);
+      txt(1, y - 0.7, r.corr, '<b>' + tr('ov_corr', { yr: y, v: num(r.corr) }) + '</b>', NV, 'right', rT.corr < r.corr ? 'bottom' : 'top');
+      txt(1, y - 0.7, nx.y, '<b>' + tr('ov_target', { yr: T, v: num(nx.y) }) + '</b>', OR, 'right');
+      txt(1, y - 0.7, rT.corr, tr('ov_corr', { yr: T, v: num(rT.corr) }), NV, 'right', rT.corr < r.corr ? 'top' : 'bottom');
+      txt(1, y + 0.2, Math.min(r.corr, rT.corr) - 30 * sc / G.pyPerTWh, tr('ov_steps', { n: n, v: gwh(net + add), net: num(net), add: num(add) }), '#000', 'left', 'top');
+    } else if (key === 'slope') {  // panel 2: current target-path segment as yearly steps, current step highlighted
+      var seg = 0;
+      for (var q = 0; q < TPATH.length - 1; q++) if (y >= TPATH[q].x && (y < TPATH[q + 1].x || q === TPATH.length - 2)) { seg = q; break; }
+      var A = TPATH[seg], B = TPATH[seg + 1], m = (B.y - A.y) / (B.x - A.x), N = B.x - A.x, cur = Math.min(y - A.x, N - 1);
+      for (var j = 0; j < N; j++) {
+        var b0 = A.y + j * m, isCur = j === cur;
+        rect(1, A.x + j + 0.06, A.x + j + 0.94, b0, b0 + m, isCur ? OR : 'rgba(228,87,46,0.35)', isCur ? '#7a2208' : OR, isCur ? 1.2 : 0.6);
+      }
+      hl(1, A.x - 0.6, B.x + 0.6, A.y, OR); hl(1, A.x - 0.6, B.x + 0.6, B.y, OR);
+      txt(1, A.x - 0.7, B.y, '<b>' + tr('ov_max', { yr: B.x, v: num(B.y) }) + '</b>', OR, 'right');
+      txt(1, A.x - 0.7, A.y, '<b>' + tr(A.x === START ? 'ov_min0' : 'ov_min', { yr: A.x, v: num(A.y) }) + '</b>', OR, 'right');
+      var sx = A.x + cur, sy = A.y + cur * m, sRight = sx + 1.2 <= END - 6;
+      txt(1, sRight ? sx + 1.2 : sx - 0.2, sy - 0.1, tr('ov_step', { a: sx, b: sx + 1, v: '<b>+' + gwh(m) + '</b>', k: cur + 1, n: N }), '#7a2208', sRight ? 'left' : 'right', 'top');
+    }
+    return out;
+  }
+
+  // W,H in px; sc = scale for fonts/lines; ex = {title, footer} for exports; ov = overlay key or null
+  function buildTime(W, H, sc, t, ex, ov) {
     var d = D, ser = animSeries(d), NP = 2;
     var lw = function (w) { return w * sc; };
     var titleH = ex ? 62 * sc : 0, footH = ex ? (ex.footer.split('<br>').length * 17 * sc + 14 * sc) : 0;
@@ -273,6 +347,11 @@
       lay.annotations.push({ text: '<b>' + titles[i] + '</b>', x: 0, xref: 'paper', xanchor: 'left', align: 'left', xshift: -ml + 6 * sc, y: (dom[i][1] * P + 5 * sc) / P,
                              yref: 'paper', yanchor: 'bottom', showarrow: false, font: { size: tfs } });
     }
+    if (ov) {   // hover overlay: hide the moving labels, add the overlay on top
+      lay.annotations[1].text = ''; lay.annotations[2].text = ''; lay.annotations[2].showarrow = false;
+      var L = overlayLayer(d, t, G, ov);
+      lay.shapes = lay.shapes.concat(L.shapes); lay.annotations = lay.annotations.concat(L.ann);
+    }
     addExportFrame(lay, ex, sc, mt, mb, P);
     return { data: data, layout: lay, idx: idx, geom: G };
   }
@@ -357,9 +436,9 @@
 
   function renderTime() {
     var div = el('c_time'); if (!visible(div)) return;
-    var wh = size(div), f = buildTime(wh[0], wh[1], 1, S.t), MINPH = 130;
+    var wh = size(div), f = buildTime(wh[0], wh[1], 1, S.t, null, S.overlay), MINPH = 130;
     // narrow screens: grow taller than 16:9 so each panel stays readable (exports stay 1920x1080)
-    if (f.geom.ph < MINPH) { wh[1] = Math.round(wh[1] + 2 * (MINPH - f.geom.ph)); f = buildTime(wh[0], wh[1], 1, S.t); }
+    if (f.geom.ph < MINPH) { wh[1] = Math.round(wh[1] + 2 * (MINPH - f.geom.ph)); f = buildTime(wh[0], wh[1], 1, S.t, null, S.overlay); }
     div.style.height = wh[1] + 'px';
     timeIdx = f.idx; timeGeom = f.geom;
     return Plotly.react(div, f.data, f.layout, CFG);
@@ -388,7 +467,15 @@
     });
     var lay = { 'shapes[0].x0': t, 'shapes[0].x1': t, 'annotations[0].x': t,
                 'annotations[0].text': '<b>' + Math.floor(t + 1e-6) + '</b>', 'shapes[1].path': gapPath(D, t) };
-    if (timeGeom) Object.assign(lay, gapLabelKeys(D, t, timeGeom));
+    if (timeGeom && !S.overlay) Object.assign(lay, gapLabelKeys(D, t, timeGeom));
+    if (timeGeom && S.overlay) {   // rebuild the overlay for the new position
+      var sh = g.layout.shapes.slice(0, 2).map(function (z) { return Object.assign({}, z); });
+      sh[0].x0 = t; sh[0].x1 = t; sh[1].path = gapPath(D, t);
+      var an = g.layout.annotations.slice(0, 5).map(function (z) { return Object.assign({}, z); });
+      an[0].x = t; an[0].text = '<b>' + Math.floor(t + 1e-6) + '</b>';
+      var L = overlayLayer(D, t, timeGeom, S.overlay);
+      lay = { shapes: sh.concat(L.shapes), annotations: an.concat(L.ann) };
+    }
     return Plotly.update(g, { x: X, y: Y, text: T }, lay, I).then(function () {
       S.busy = false; if (S.pending) { S.pending = false; return drawTime(S.t); }
     }, function () { S.busy = false; });
@@ -449,26 +536,28 @@
   }
 
   // ---------------------------------------------------------------- export (16:9)
-  function exportMeta(kind) {
+  function exportMeta(kind, year) {
     var base = plab(S.proj) + ' · ' + slab(S.sz) + ' · ' + tr('target_name');
-    var title = tr('title') + (kind === 'time' ? ' – ' + S.year : '') +
+    var title = tr('title') + (kind === 'time' ? ' – ' + year : '') +
                 '<br><span style="font-size:0.75em;font-weight:normal">' + base + '</span>';
     var src = '<span style="color:#666">' + tr('src_short') + '</span>', footer = src;
     if (kind === 'time') {
-      var k = onTarget(D, S.year), strip = function (s) { return s.replace(/<\/?b>/g, ''); };
-      footer = '<b>' + k.t + ': ' + k.v + '</b>  (' + strip(k.s) + ')<br><b>' + tr('slope_title') + ':</b> ' + strip(k.slopeSub) + '<br>' + src;
+      var k = onTarget(D, year), strip = function (s) { return s.replace(/<\/?b>/g, ''); };
+      footer = '<b>' + k.t + ': ' + k.v + '</b><br>' + strip(k.s) + '<br><b>' + tr('slope_title') + ':</b> ' + strip(k.slopeSub) + '<br>' + src;
     }
-    var name = 'wasserkraft_' + (kind === 'matrix' ? 'matrix' : S.proj + '_' + S.sz.slice(0, 3) + (kind === 'bridge' ? '_kumuliert' : '')) + '_' + S.year;
+    var name = 'wasserkraft_' + (kind === 'matrix' ? 'matrix' : S.proj + '_' + S.sz.slice(0, 3) + (kind === 'bridge' ? '_kumuliert' : '')) + '_' + year;
     return { title: title, footer: footer, name: name };
   }
   function loadScript(src) {
     return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   }
   function saveUrl(url, fn) { var a = document.createElement('a'); a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove(); }
-  async function exportChart(kind, fmtx) {
+  async function exportChart(kind, fmtx, year, ov) {
     try {
-      var m = exportMeta(kind), W = EXPORT_W, H = EXPORT_H, sc = EXPORT_SC;
-      var f = kind === 'time' ? buildTime(W, H, sc, S.t, m) : kind === 'bridge' ? buildBridge(W, H, sc, S.year, m) : buildMatrix(W, H, sc, S.year, m);
+      if (!year) year = S.year;
+      var m = exportMeta(kind, year), W = EXPORT_W, H = EXPORT_H, sc = EXPORT_SC;
+      if (ov) m.name += '_' + ov;
+      var f = kind === 'time' ? buildTime(W, H, sc, year, m, ov || null) : kind === 'bridge' ? buildBridge(W, H, sc, year, m) : buildMatrix(W, H, sc, year, m);
       var fig = { data: f.data, layout: f.layout };
       if (fmtx === 'png') return saveUrl(await Plotly.toImage(fig, { format: 'png', width: W, height: H, scale: 1 }), m.name + '.png');
       if (fmtx === 'svg') return saveUrl(await Plotly.toImage(fig, { format: 'svg', width: W, height: H }), m.name + '.svg');
@@ -511,6 +600,36 @@
   function pause() { var was = S.playing; S.playing = false; setPlayIcon(); if (was) setYear(Math.floor(S.t + 1e-6)); }
 
   // ---------------------------------------------------------------- wiring
+  function setOverlay(key) {
+    if (S.overlay === key) return;
+    S.overlay = key;
+    document.querySelectorAll('.has-ov').forEach(function (b) { b.classList.toggle('ov-on', key && b.id === OV_BOX[key]); });
+    if (S.tab === 'time') renderTime();
+  }
+  var DLG = null;
+  function openDialog(kind, fmtx) {
+    if (S.playing) pause();          // the preselected year is the one shown
+    DLG = { kind: kind, fmt: fmtx };
+    var yrs = []; for (var y = START; y <= END; y++) yrs.push('<option value="' + y + '"' + (y === S.year ? ' selected' : '') + '>' + y + (y === S.year ? ' (' + tr('dlg_current') + ')' : '') + '</option>');
+    el('dlg_year').innerHTML = yrs.join('');
+    el('dlg_title').textContent = tr('dlg_title', { fmt: fmtx.toUpperCase() });
+    el('dlg_sub').textContent = tr('tab_' + kind) + ' · ' + plab(S.proj) + ' · ' + slab(S.sz);
+    el('dlg_year_l').textContent = tr('year'); el('dlg_year_h').textContent = START + '–' + END;
+    var ovBox = el('dlg_ov_box');
+    if (kind === 'time') {
+      ovBox.style.display = '';
+      el('dlg_ov_l').textContent = tr('dlg_overlay');
+      var opts = [['none', tr('dlg_none'), '']].concat(OVERLAYS.map(function (k) { return [k, tr('ovname_' + k), k === 'prod' || k === 'loss' ? 'Panel 1' : 'Panel 2']; }));
+      el('dlg_ov').innerHTML = opts.map(function (o) {
+        return '<label><input type="radio" name="dlg_ov" value="' + o[0] + '"' + ((S.overlay || 'none') === o[0] ? ' checked' : '') + '> ' + o[1] +
+               (o[2] ? ' <span class="muted">(' + o[2] + ')</span>' : '') + '</label>';
+      }).join('');
+    } else ovBox.style.display = 'none';
+    el('dlg_cancel').textContent = tr('dlg_cancel'); el('dlg_ok').textContent = tr('dlg_ok');
+    el('dlg').hidden = false; el('dlg_year').focus();
+  }
+  function closeDialog() { el('dlg').hidden = true; }
+
   function recompute() { D = compute(S.proj, S.sz, S.szRel); updateBoxes(); updateAbout(); renderActive(); }
   function showTab(tab) {
     S.tab = tab;
@@ -544,13 +663,31 @@
     el('yr_range').addEventListener('change', function (e) { setYear(Math.round(parseFloat(e.target.value))); });
     document.querySelectorAll('.tabs button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
     document.querySelectorAll('[data-export]').forEach(function (b) {
-      b.addEventListener('click', function () { exportChart(b.dataset.export, b.dataset.fmt); });
+      b.addEventListener('click', function () { openDialog(b.dataset.export, b.dataset.fmt); });
+    });
+    // hover (or tap) on a box shows its overlay in the Zeitverlauf chart
+    OVERLAYS.forEach(function (key) {
+      var box = el(OV_BOX[key]); box.classList.add('has-ov');
+      if (window.matchMedia && matchMedia('(hover: none)').matches) {   // touch: tap toggles
+        box.addEventListener('click', function () { setOverlay(S.overlay === key ? null : key); });
+      } else {
+        box.addEventListener('mouseenter', function () { setOverlay(key); });
+        box.addEventListener('mouseleave', function () { setOverlay(null); });
+      }
+    });
+    el('dlg_cancel').addEventListener('click', closeDialog);
+    el('dlg').addEventListener('click', function (e) { if (e.target === el('dlg')) closeDialog(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDialog(); });
+    el('dlg_ok').addEventListener('click', function () {
+      var ovr = document.querySelector('input[name=dlg_ov]:checked');
+      var job = DLG; closeDialog();
+      exportChart(job.kind, job.fmt, +el('dlg_year').value, ovr && ovr.value !== 'none' ? ovr.value : null);
     });
     // keep every chart at full width: re-render when its box changes size
     var timer = null;
     new ResizeObserver(function () { clearTimeout(timer); timer = setTimeout(renderActive, 80); })
       .observe(document.querySelector('.card'));
-    window.APP = { S: S, setYear: setYear, play: play, pause: pause, exportChart: exportChart, showTab: showTab };
+    window.APP = { S: S, setYear: setYear, play: play, pause: pause, exportChart: exportChart, showTab: showTab, setOverlay: setOverlay, openDialog: openDialog };
   }
 
   fetch('data.csv').then(function (r) { return r.text(); }).then(function (t) { parseCSV(t); init(); })
