@@ -7,7 +7,9 @@ in rund einer Sekunde und lässt sich direkt per iframe einbetten. Hosting: GitH
 ## Ansichten
 * **Jahresauswahl** oben (bleibt beim Scrollen sichtbar): Play-Knopf, Jahresanzeige, Schieberegler 2025–2050.
 * **Zeitverlauf** (2 Panels, je mit eigener Legende; Kennzahlen darüber), **kumuliert** (Zerlegung 2025 → Jahr), **Matrix** (alle Szenarien × Sz).
-* Alle Grafiken im Format 16:9; Download als PNG, PDF (Vektor) und SVG in 1920×1080 für PowerPoint.
+* Alle Grafiken im Format 16:9; ein Download-Knopf öffnet einen Dialog für Format (PNG, PDF, SVG), Jahr und Hover-Overlay (1920×1080 für PowerPoint).
+* Farben und Schrift nach hydrosuisse.ch (Navy #00335D, Petrol #007896, Grün #63BC94, Cyan #19BADE, Mint #B9E0D9, Gelb #E0E054; Parkinsans).
+* Kennzahlen: Fahren Sie darüber (Touch: antippen), um Definition bzw. Rechenweg und die passende Darstellung in der Grafik zu sehen.
 * Links unten: Beschreibung des gewählten Produktionsszenarios, der KKW-Laufzeit und des Restwasser-Szenarios.
 * Startansicht: Zero Basis KKW-60 und Sz1 «Anforderungen wie bisher».
 * Pro Tab: Hinweise, Quellen und Lesehilfe (zugeklappt).
@@ -19,7 +21,7 @@ in rund einer Sekunde und lässt sich direkt per iframe einbetten. Hosting: GitH
 | `app.js` | Berechnungen und Grafiken |
 | `i18n.js` | **alle Texte DE/FR**: Beschriftungen, Szenariobeschreibungen, Restwasser-Texte (`SZ_TEXT`), Hinweise, Quellen |
 | `data.csv` | wird automatisch aus `data/*.xlsx` erzeugt (nicht von Hand ändern) |
-| `vendor/` | plotly.js (cartesian), jsPDF + svg2pdf (werden nur beim PDF-Export geladen) |
+| `vendor/` | plotly.js (cartesian), jsPDF + svg2pdf (nur beim PDF-Export geladen), Schrift Parkinsans (SIL OFL, lokal eingebunden) |
 
 ## Daten aktualisieren – direkt auf GitHub
 Die Daten kommen aus der Excel-Datei im Ordner **`data/`** (Blatt `main_table`, Spalten `Jahr`, `Indicatori`, `Values`).

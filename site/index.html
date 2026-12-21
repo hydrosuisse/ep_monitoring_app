@@ -7,105 +7,97 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topbar"><h1 id="app_title"></h1></header>
+<header class="topbar">
+  <h1 id="app_title"></h1>
+  <nav class="lang" aria-label="Sprache / Langue">
+    <button type="button" data-lang="de" class="active">DE</button><span>|</span><button type="button" data-lang="fr">FR</button>
+  </nav>
+</header>
 
-<div class="layout">
-  <aside class="sidebar">
-    <div class="controls">
-      <div class="field">
-        <div class="lbl">Sprache / Langue</div>
-        <div class="seg" role="radiogroup">
-          <label><input type="radio" name="lang" value="de" checked> Deutsch</label>
-          <label><input type="radio" name="lang" value="fr"> Français</label>
-        </div>
-      </div>
-      <div class="field">
-        <label class="lbl" for="proj" data-i18n="proj"></label>
-        <select id="proj"></select>
-      </div>
-      <div class="field">
-        <label class="lbl" for="sz" data-i18n="sz"></label>
-        <select id="sz"></select>
-      </div>
-      <div class="field">
-        <label class="chk"><input type="checkbox" id="sz_rel" checked> <span data-i18n="sz_rel"></span></label>
-        <div class="muted small" data-i18n="sz_note"></div>
-      </div>
+<main class="page">
+  <!-- scenario choice: one short line each, full text behind "mehr" -->
+  <section class="controls">
+    <div class="field">
+      <label class="lbl" for="proj" data-i18n="proj"></label>
+      <select id="proj"></select>
+      <div class="desc"><span id="proj_short"></span> <button type="button" class="more" data-more="proj_more" data-i18n="more"></button></div>
+      <div class="more-text" id="proj_more" hidden></div>
     </div>
-    <section class="about">
-      <h2 data-i18n="about"></h2>
-      <div id="about_text"></div>
-    </section>
-  </aside>
-
-  <main class="main">
-    <div class="player">
-      <button id="play_btn" type="button" class="play-btn" aria-label="Abspielen">
-        <svg class="ico-play" viewBox="0 0 24 24" width="28" height="28"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>
-        <svg class="ico-pause" viewBox="0 0 24 24" width="28" height="28" style="display:none"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>
-      </button>
-      <div class="yr-box">
-        <div class="yr-cap" data-i18n="year"></div>
-        <div id="yr_label" class="yr-label">2025</div>
-      </div>
-      <div class="yr-slider">
-        <input id="yr_range" type="range" min="2025" max="2050" step="0.05" value="2025">
-        <div class="ticks"><span>2025</span><span>2030</span><span>2035</span><span>2040</span><span>2045</span><span>2050</span></div>
-      </div>
+    <div class="field">
+      <label class="lbl" for="sz" data-i18n="sz"></label>
+      <select id="sz"></select>
+      <div class="desc"><span id="sz_short"></span> <button type="button" class="more" data-more="sz_more" data-i18n="more"></button></div>
+      <div class="more-text" id="sz_more" hidden></div>
     </div>
+    <details class="adv">
+      <summary data-i18n="advanced"></summary>
+      <label class="chk"><input type="checkbox" id="sz_rel" checked> <span data-i18n="sz_rel"></span></label>
+      <div class="muted small" data-i18n="sz_note"></div>
+    </details>
+  </section>
 
-    <div class="boxes">
-      <div class="kbox" id="vb_proj"><div class="kbox-title" id="vb_proj_t"></div><div class="kbox-value" id="vb_proj_v"></div></div>
-      <div class="kbox" id="vb_loss"><div class="kbox-title" id="vb_loss_t"></div><div class="kbox-value" id="vb_loss_v"></div></div>
-      <div class="kbox" id="vb_gap"><div class="kbox-title" id="vb_gap_t"></div><div class="kbox-value" id="vb_gap_v"></div></div>
+  <div class="player">
+    <button id="play_btn" type="button" class="play-btn" aria-label="Abspielen">
+      <svg class="ico-play" viewBox="0 0 24 24" width="26" height="26"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>
+      <svg class="ico-pause" viewBox="0 0 24 24" width="26" height="26" style="display:none"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>
+    </button>
+    <div class="yr-box">
+      <div class="yr-cap" data-i18n="year"></div>
+      <div id="yr_label" class="yr-label">2025</div>
     </div>
-
-    <div class="boxes two">
-      <div class="kbox" id="kp_req"><div class="kbox-title" id="kp_req_t"></div><div class="kbox-value" id="kp_req_v"></div><div class="kbox-sub" id="kp_req_s"></div></div>
-      <div class="kbox" id="kp_slope"><div class="kbox-title" id="kp_slope_t"></div><div class="kbox-value" id="kp_slope_v"></div><div class="kbox-sub" id="kp_slope_s"></div></div>
+    <div class="yr-slider">
+      <input id="yr_range" type="range" min="2025" max="2050" step="0.05" value="2025">
+      <div class="ticks"><span>2025</span><span>2030</span><span>2035</span><span>2040</span><span>2045</span><span>2050</span></div>
     </div>
+  </div>
 
-    <div class="card">
+  <!-- key figures: short title + value; definition / formula appear on hover together with the chart overlay -->
+  <div class="boxes five">
+    <div class="kbox c-prod" id="vb_proj"><div class="kbox-title" id="vb_proj_t"></div><div class="kbox-value" id="vb_proj_v"></div><div class="kbox-def" id="vb_proj_d"></div></div>
+    <div class="kbox c-loss" id="vb_loss"><div class="kbox-title" id="vb_loss_t"></div><div class="kbox-value" id="vb_loss_v"></div><div class="kbox-def" id="vb_loss_d"></div></div>
+    <div class="kbox c-gap" id="vb_gap"><div class="kbox-title" id="vb_gap_t"></div><div class="kbox-value" id="vb_gap_v"></div><div class="kbox-def" id="vb_gap_d"></div></div>
+    <div class="kbox c-req" id="kp_req"><div class="kbox-title" id="kp_req_t"></div><div class="kbox-value" id="kp_req_v"></div><div class="kbox-def" id="kp_req_s"></div></div>
+    <div class="kbox c-slope" id="kp_slope"><div class="kbox-title" id="kp_slope_t"></div><div class="kbox-value" id="kp_slope_v"></div><div class="kbox-def" id="kp_slope_s"></div></div>
+  </div>
+  <div class="hint muted" data-i18n="hover_hint"></div>
+
+  <div class="card">
+    <div class="card-head">
       <nav class="tabs" role="tablist">
         <button type="button" role="tab" data-tab="time" class="active" data-i18n="tab_time"></button>
         <button type="button" role="tab" data-tab="bridge" data-i18n="tab_bridge"></button>
         <button type="button" role="tab" data-tab="matrix" data-i18n="tab_matrix"></button>
       </nav>
-
-      <section class="tabpane active" data-pane="time">
-        <div class="dl"><span data-i18n="download"></span>
-          <button type="button" data-export="time" data-fmt="png">PNG</button>
-          <button type="button" data-export="time" data-fmt="pdf">PDF</button>
-          <button type="button" data-export="time" data-fmt="svg">SVG</button></div>
-        <div class="chart" id="c_time"></div>
-        <div class="notes" data-notes="time"></div>
-      </section>
-
-      <section class="tabpane" data-pane="bridge">
-        <div class="dl"><span data-i18n="download"></span>
-          <button type="button" data-export="bridge" data-fmt="png">PNG</button>
-          <button type="button" data-export="bridge" data-fmt="pdf">PDF</button>
-          <button type="button" data-export="bridge" data-fmt="svg">SVG</button></div>
-        <div class="chart" id="c_bridge"></div>
-        <div class="notes" data-notes="bridge"></div>
-      </section>
-
-      <section class="tabpane" data-pane="matrix">
-        <div class="dl"><span data-i18n="download"></span>
-          <button type="button" data-export="matrix" data-fmt="png">PNG</button>
-          <button type="button" data-export="matrix" data-fmt="pdf">PDF</button>
-          <button type="button" data-export="matrix" data-fmt="svg">SVG</button></div>
-        <div class="chart" id="c_matrix"></div>
-        <div class="notes" data-notes="matrix"></div>
-      </section>
+      <button type="button" id="dl_btn" class="btn dl-btn">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-i18n="download"></span></button>
     </div>
-  </main>
-</div>
+
+    <section class="tabpane active" data-pane="time">
+      <div class="chart" id="c_time"></div>
+      <div class="notes" data-notes="time"></div>
+    </section>
+    <section class="tabpane" data-pane="bridge">
+      <div class="chart" id="c_bridge"></div>
+      <div class="notes" data-notes="bridge"></div>
+    </section>
+    <section class="tabpane" data-pane="matrix">
+      <div class="chart" id="c_matrix"></div>
+      <div class="notes" data-notes="matrix"></div>
+    </section>
+  </div>
+</main>
 
 <div id="dlg" class="dlg" hidden>
   <div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlg_title">
     <div id="dlg_title" class="dlg-title"></div>
     <div id="dlg_sub" class="muted dlg-sub"></div>
+    <div class="lbl" id="dlg_fmt_l"></div>
+    <div class="seg-btns" id="dlg_fmt">
+      <label><input type="radio" name="dlg_fmt" value="png" checked><span>PNG</span></label>
+      <label><input type="radio" name="dlg_fmt" value="pdf"><span>PDF</span></label>
+      <label><input type="radio" name="dlg_fmt" value="svg"><span>SVG</span></label>
+    </div>
     <label class="lbl" for="dlg_year" id="dlg_year_l"></label>
     <div class="dlg-row"><select id="dlg_year"></select><span class="muted" id="dlg_year_h"></span></div>
     <div id="dlg_ov_box"><div class="lbl" id="dlg_ov_l"></div><div id="dlg_ov" class="dlg-ov"></div></div>
